@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+:root {
+  --text: #18232b;
+  --link: #005445;
+  --danger: #862820;
+  --on-dark: #ffffff;
+  --canvas: #f4f5f7;
+  --card: #ffffff;
+  --band: #f3f4f6;
+  --line: #d1d5db;
+  --dark: #10242c;
+  --settled-bg: #e5f2ee;
+  --pending-bg: #f4efe4;
+  --short-bg: #f8e8e6;
+  --select-bg: #e6f3ef;
+}
+
+@theme inline {
+  --color-text: var(--text);
+  --color-link: var(--link);
+  --color-danger: var(--danger);
+  --color-on-dark: var(--on-dark);
+  --color-canvas: var(--canvas);
+  --color-card: var(--card);
+  --color-band: var(--band);
+  --color-line: var(--line);
+  --color-dark: var(--dark);
+  --color-settled-bg: var(--settled-bg);
+  --color-pending-bg: var(--pending-bg);
+  --color-short-bg: var(--short-bg);
+  --color-select-bg: var(--select-bg);
+  --font-sans: var(--font-noto-sans-jp), "Hiragino Kaku Gothic ProN",
+    "Yu Gothic", sans-serif;
+  --font-mincho: var(--font-shippori-mincho), "Yu Mincho", serif;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: var(--font-sans);
+  line-break: strict;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mincho {
+  font-family: var(--font-mincho);
+}
+
+input::placeholder {
+  color: var(--text);
+  opacity: 1;
+}
+
+input:disabled {
+  color: var(--text);
+  opacity: 1;
+}
+
+@supports (word-break: auto-phrase) {
+  body {
+    word-break: auto-phrase;
+  }
+}

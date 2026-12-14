@@ -1,0 +1,80 @@
+/** 評価時点（月）。0=当日、1=1か月、6=6か月、12=1年、36=3年 */
+export type AsOfMonth = number;
+
+export type MembershipStatus = "active" | "exited";
+
+export type LedgerStatus = "settled" | "pending" | "unallocated";
+
+export type PaymentPhase = "early" | "late";
+
+export type ScenarioParticipant = {
+  id: string;
+  role: string;
+  proxyPoints: number;
+  actionCost: number;
+  exitMonth?: number;
+};
+
+export type ScenarioObservation = {
+  participantId: string;
+  observedMonth: number;
+  confirmedOutcomePoints: number;
+};
+
+export type PolicyParams = {
+  ratePerPoint: number;
+  poolBudget: number;
+  /** 0〜1000。1000=初期100% */
+  earlyPermille: number;
+  outcomeObservationMonth: number;
+  /** 初期支払に使う P の上限。null/未指定は無制限 */
+  proxyPointsCap?: number | null;
+};
+
+export type LedgerLine = {
+  participantId: string;
+  phase: PaymentPhase;
+  /** 式による予定額。未確定の後期は asOf 前は null */
+  scheduledAmount: number | null;
+  /** 実際に支払済みとなった額 */
+  paidAmount: number;
+  status: LedgerStatus;
+  /** 後期確定時の観測 O。未来参照防止の検査用 */
+  outcomePoints?: number;
+};
+
+export type ParticipantEvaluation = {
+  participantId: string;
+  role: string;
+  proxyPoints: number;
+  actionCost: number;
+  membershipStatus: MembershipStatus;
+  settledTotal: number;
+  netUtility: number;
+  lines: LedgerLine[];
+};
+
+export type TrancheSummary = {
+  phase: PaymentPhase;
+  scheduledTotal: number;
+  paidTotal: number;
+  failed: boolean;
+};
+
+export type EvaluationResult = {
+  asOf: AsOfMonth;
+  policy: PolicyParams;
+  poolRemaining: number;
+  tranches: TrancheSummary[];
+  participants: ParticipantEvaluation[];
+  /** B の純便益 − A の純便益 */
+  compareNetUtilityBA: number;
+  compareNetUtilityDA: number;
+};
+
+export type EvaluationInput = {
+  participants: ScenarioParticipant[];
+  observations: ScenarioObservation[];
+  policy: PolicyParams;
+  asOf: AsOfMonth;
+};

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "0.1",
+  "scenarioId": "skill-transfer-01",
+  "synthetic": true,
+  "currency": "JPY",
+  "ratePerPoint": 10,
+  "poolBudget": 5000,
+  "outcomeObservationMonth": 6,
+  "policyPresets": [{"id":"baseline","earlyShare":1},{"id":"staged","earlyShare":0.3}],
+  "participants": [
+    {"id":"A","role":"技術指導者","proxyPoints":50,"actionCost":200},
+    {"id":"B","role":"活動協力者","proxyPoints":95,"actionCost":100},
+    {"id":"C","role":"維持管理者","proxyPoints":25,"actionCost":150},
+    {"id":"D","role":"活動協力者","proxyPoints":100,"actionCost":80,"exitMonth":1},
+    {"id":"E","role":"共同活動者","proxyPoints":35,"actionCost":220}
+  ],
+  "observations": [
+    {"participantId":"A","observedMonth":6,"confirmedOutcomePoints":90},
+    {"participantId":"B","observedMonth":6,"confirmedOutcomePoints":10},
+    {"participantId":"C","observedMonth":6,"confirmedOutcomePoints":70},
+    {"participantId":"D","observedMonth":6,"confirmedOutcomePoints":0},
+    {"participantId":"E","observedMonth":6,"confirmedOutcomePoints":80}
+  ],
+  "researchOnly": {"strategyLabels":{"A":"value_creation","B":"proxy_optimization","C":"prevention","D":"collusion_and_exit","E":"legitimate_cooperation"},"excludeFromEvaluationInputs":true}
+}
