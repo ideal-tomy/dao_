@@ -13,6 +13,7 @@
     "test": "tsx --test tests/**/*.test.ts",
     "test:executive": "node tests/executive-browser.mjs",
     "test:executive-v2": "node tests/executive-v2-browser.mjs",
+    "test:executive-tour": "node tests/executive-tour-browser.mjs",
     "test:text-color": "tsx --test tests/text-color*.test.ts",
     "verify": "npm run test && npm run typecheck && npm run lint && npm run build"
   },

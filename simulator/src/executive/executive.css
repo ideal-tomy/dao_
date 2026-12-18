@@ -146,6 +146,28 @@
   grid-template-columns: 1fr 1fr;
   gap: 24px;
 }
+.exec .tour-heading { max-width: 900px; margin: 0 auto 20px; }
+.exec .tour-heading h1 { margin-bottom: 10px; }
+.exec .tour-production { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:18px 0; }
+.exec .tour-production > div { background:white; border:1px solid var(--line); border-radius:14px; padding:16px; }
+.exec .tour-production strong { display:block; font-size:22px; line-height:1.5; }
+.exec .tour-production p { grid-column:1/-1; margin:0; }
+.exec .tour-choices { border:0; padding:0; margin:0; display:grid; gap:8px; }
+.exec .tour-choices legend { font-weight:700; margin-bottom:10px; }
+.exec .tour-choice { display:flex; align-items:flex-start; gap:12px; border:1px solid var(--line); border-radius:12px; padding:14px; cursor:pointer; background:white; }
+.exec .tour-choice:has(input:checked) { border:2px solid var(--link); background:var(--mint); }
+.exec .tour-choice input { width:22px; height:22px; min-height:22px; flex:none; accent-color:var(--link); margin-top:3px; }
+.exec .tour-choice small { color:var(--text); line-height:1.55; margin-top:3px; }
+.exec .tour-selected { display:inline-block; margin-left:10px; color:var(--link); font-style:normal; font-weight:700; }
+.exec .tour-feedback,.exec .tour-fact,.exec .tour-result,.exec .tour-share { padding:18px; border:1px solid var(--line); border-radius:14px; background:white; margin:14px 0; }
+.exec .tour-fact h2 { margin:8px 0; }
+.exec .tour-select { display:grid; gap:6px; max-width:560px; margin:16px 0; font-weight:700; }
+.exec .tour-result strong { color:var(--link); }
+.exec .tour-share textarea { display:block; min-height:170px; width:100%; margin-top:8px; }
+.exec .case-group { margin:16px 0; }
+.exec .case-card { display:block; text-align:left; min-height:84px; }
+.exec .case-preview { margin-top:18px; border:2px solid var(--link); }
+.exec .tour-action button { display:block; width:100%; text-align:left; }
 .exec .intro {
   min-height: 440px;
   align-items: center;

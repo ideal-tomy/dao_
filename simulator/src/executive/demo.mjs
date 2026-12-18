@@ -1,4 +1,5 @@
 import { cases } from "./cases.mjs";
+import { firstTourAxes, caseGroups, guidedFacts } from "./first-tour.mjs";
 import {
   scenario,
   records,
@@ -42,6 +43,10 @@ const titles = [
   "将来還元率と貢献履歴",
   "原資と参加者への影響",
   "責任・異議・まとめ",
+  "仕事を見る",
+  "その後を知る",
+  "評価を比べる",
+  "人に伝える",
 ];
 const options = {
   baseline: "現行指標を優先",
@@ -51,7 +56,7 @@ const options = {
 function initial(id) {
   return {
     id,
-    step: 0,
+    step: 15,
     choice: 0,
     day: 0,
     role: 0,
@@ -66,6 +71,14 @@ function initial(id) {
     v2FundingMode: "additional",
     v2AdditionalBudget: 100,
     v2Responsibility: "implementation",
+    tourAxis: null,
+    tourCompare: null,
+    tourDay: 0,
+    tourAction: null,
+    libraryPreview: null,
+    tourExplain: false,
+    tourOrigin: 15,
+    tourReturn: null,
   };
 }
 export function mount(root, host = "skill", fieldURL = "/") {
@@ -118,7 +131,9 @@ export function mount(root, host = "skill", fieldURL = "/") {
     s.step = step;
   }
   function back() {
-    if (s.step >= 10) go(s.step === 10 ? (s.origin ?? 4) : s.step - 1);
+    if (s.step >= 15 && s.step <= 18) go(s.step === 15 ? 9 : s.step - 1);
+    else if (s.step === 9) go(s.libraryFrom ?? 15);
+    else if (s.step >= 10) go(s.step === 10 ? (s.origin ?? 4) : s.step - 1);
     else go(s.step >= 7 ? (s.origin ?? 0) : s.step - 1);
   }
   function store() {
@@ -310,6 +325,58 @@ export function mount(root, host = "skill", fieldURL = "/") {
         : "";
     function content() {
       switch (step) {
+        case 15: {
+          const axes = firstTourAxes[c.id] || c.v2Axes.map((a) => [a.name, `${a.evidence}で確かめます。`]);
+          const skill = c.id === "skill";
+          const scene = c.id === "medical"
+            ? "夜勤のスタッフから「手袋をしたままではボタンを押しにくい」と声が上がりました。佐藤さんは、夜勤スタッフが試作品を使えるよう日程を調整しました。"
+            : c.id === "stars"
+              ? "市民から「家族みんなで楽しめるよう、字幕がほしい」と提案がありました。ここでは、上映担当が試写で字幕の見え方を確かめる架空の場面を見ます。"
+              : skill
+                ? "青木さんは普段、8時間で部品を80個作ります。この日は新人に教えるため2時間を使い、生産数は60個でした。"
+                : c.question;
+          const selected = Number.isInteger(s.tourAxis) ? s.tourAxis : null;
+          return `<div class="tour-heading"><p class="eyebrow">${html(c.name)} ／ はじめての方へ</p><h1>${skill ? "新人に教えた2時間を、どう評価しますか？" : c.id === "medical" ? "次の試作に、誰の意見を取り入れますか？" : c.id === "stars" ? "字幕付きの上映を実現するまでに、どんな働きがありましたか？" : html(c.question)}</h1><p>${html(scene)}</p></div>
+            ${skill ? `<div class="tour-production"><div><b>いつもの日</b><strong>8時間 → 80個</strong></div><div><b>教えた日</b><strong>6時間の生産 + 2時間の指導 → 60個</strong></div><p>20個は生産数の差です。会社の金銭的な損失を表す数字ではありません。</p></div>` : ""}
+            <section><h2>${c.id === "medical" ? "次の試作について話し合う人を決めるとき、どの働きを重視しますか？" : "仕事を評価するとき、どの点をいちばん重視しますか？"}</h2><fieldset class="tour-choices"><legend>重視する項目を1つ選んでください</legend>${axes.map(([name, evidence], i) => `<label class="tour-choice"><input type="radio" name="tour-axis" value="${i}" ${selected === i ? "checked" : ""}><span><b>${html(name)}</b>${selected === i ? `<em class="tour-selected">選択中</em>` : ""}<small>${html(evidence)}</small></span></label>`).join("")}</fieldset>
+            ${selected !== null ? `<p class="tour-feedback"><b>選んだ項目：</b>${html(axes[selected][1])}</p>` : info("選ぶと、何を見て判断するかが分かります。選択だけでは次の画面に進みません。")}
+            ${skill ? `<details class="tour-action"><summary>生産と指導のどちらを優先するか考える</summary><p>この選択は場面の違いを見るためのものです。評価基準とは別に選べます。</p>${button("8時間すべてを生産に使う", () => { s.tourAction = "production"; })}${button("2時間を指導に使う", () => { s.tourAction = "teaching"; })}${s.tourAction ? `<p>選択した場面：${s.tourAction === "production" ? "8時間を生産に使う" : "2時間を指導に使う"}</p>` : ""}</details>` : c.id === "medical" ? `<details class="tour-action"><summary>次の試作を誰と決めるか考える</summary><p>誰の意見を話し合いに含めるかという選択です。評価基準や議決の権利とは分けて考えます。</p>${button("資金を出した人だけで決める",()=>{s.tourAction="medical-funder";})}${button("現場で試した人も交えて決める",()=>{s.tourAction="medical-field";})}${s.tourAction?.startsWith("medical-")?`<p>今の選択：${s.tourAction==="medical-funder"?"資金を出した人だけで決める":"現場で試した人も交えて決める"}</p>`:""}</details>` : ""}
+            ${primary("半年後の様子を見る　→", () => { s.tourOrigin = 15; s.tourDay = c.id === "skill" ? 1 : 0; go(16); }, selected === null)}</section>`;
+        }
+        case 16: {
+          const facts = guidedFacts[c.id] || [{ label: "確認できた記録", fact: `${c.evidence}。`, history: `この事例で確認に使う記録は${c.report}です。今後の成果は確認されるまで確定しません。` }];
+          const skill = c.id === "skill";
+          const tabs = skill ? facts : facts;
+          const chosen = tabs[Math.min(s.tourDay || 0, tabs.length - 1)];
+          return `<p class="eyebrow">${html(c.name)} ／ その後を知る</p><h1>${skill ? "青木さんが新人に作業を教えた日から" : "行動した日と、後から分かったことを分けて見ます"}</h1>${skill ? `<div class="tabs">${facts.map((f,i)=>tab(f.label, s.tourDay===i,()=>{s.tourDay=i;})).join("")}</div>` : ""}${skill && s.tourAction === "production" ? info("ここからは、2時間を指導に使った場合を見てみましょう。") : ""}<section class="tour-fact"><b>${html(chosen.label)}</b><h2>${html(chosen.fact)}</h2><p>${html(chosen.history)}</p>${skill && s.tourAxis === 3 && s.tourDay === 1 ? `<p class="info">半年後の時点では、次の人に教えた記録はまだありません。</p>` : ""}</section>${detail(skill ? "現場責任者のチェック表を見る" : "確認に使う記録を見る", line("活動", html(c.action))+line("記録", html(c.report))+line("ほかに関係すること", html(c.other)))}${c.id === "medical" ? info("試用機会を作ったことだけで、投票権や議決権が自動で決まるものではありません。参加条件は制度で別に定めます。") : info("確認できた出来事と、その人の貢献が原因だという判断は別です。確認できない将来の結果を実績として数えません。")}${primary("評価の違いを比べる　→",()=>go(17))}`;
+        }
+        case 17: {
+          const selected = Number.isInteger(s.tourAxis) ? s.tourAxis : 0;
+          const axes = firstTourAxes[c.id] || c.v2Axes.map((a) => [a.name, a.evidence]);
+          const compare = Number.isInteger(s.tourCompare) && s.tourCompare !== selected ? s.tourCompare : (selected === 3 ? 1 : 3);
+          const compareOptions = axes.map(([name],i)=>i===selected?"":`<option value="${i}" ${i===compare?"selected":""}>${html(name)}</option>`).join("");
+          const baseline = evaluateAxes(c.v2People, selected);
+          const alternative = evaluateAxes(c.v2People, compare);
+          const ready = baseline.status === "ready" && alternative.status === "ready";
+          const aoki = (result) => result.rows.find((r)=>r.id==="A")?.amount;
+          return `<p class="eyebrow">${html(c.name)} ／ 評価を比べる</p><h1>重視する点を変えると、取り分はどう変わりますか？</h1><p>ここでは3人の指導者に合計12,000ポイントを分けます。3人はそれぞれ別の新人を教えた人です。記録は同じまま、重視する点だけを変えて比べます。</p><section><b>最初に選んだ項目</b><p>${html(axes[selected][0])}</p><label class="tour-select">比較する項目<select data-tour-compare>${compareOptions}</select></label>
+            ${ready ? `<div class="tour-result"><h2>同じ記録でも、配分の試算が変わります</h2><p>最初の基準：青木さん ${aoki(baseline).toLocaleString("ja-JP")} pt</p><p>比較する基準：青木さん ${aoki(alternative).toLocaleString("ja-JP")} pt</p><strong>${aoki(alternative)-aoki(baseline) > 0 ? "+" : ""}${(aoki(alternative)-aoki(baseline)).toLocaleString("ja-JP")} pt</strong><p>配るポイントの合計は変わりません。配分の変化は、組織の成果が増えたことを意味しません。</p></div>${detail("全員の内訳を見る", `<div class="v2-allocation-table">${alternative.rows.map((row)=>{const prev=baseline.rows.find((x)=>x.id===row.id);return `<div class="v2-allocation-row"><b>${html(row.name)}</b><span>${prev.amount.toLocaleString("ja-JP")} → ${row.amount.toLocaleString("ja-JP")} pt</span><strong>${row.amount-prev.amount>0?"+":""}${row.amount-prev.amount} pt</strong></div>`}).join("")}</div>`)}${detail("計算方法を見る", "選んだ項目だけ得点を2倍にし、ほかの項目は同じ重みで計算します。架空の3人分の比較用記録を使った試算です。半年後の2回／3回の確認から3工程の記録を導いたものではありません。")}` : `<div class="tour-result"><h2>この事例は配分を保留します</h2><p>記録がそろっていないため、まだ配分を計算できません。</p><p>評価項目は比べられますが、確認済みの5軸得点がない事例に架空の配分を作りません。</p></div>`}
+            <p>評価の基準を選び直す場合は、前の画面に戻ってください。</p>${primary("人に伝える　→",()=>go(18))}</section>`;
+        }
+        case 18: {
+          const axes = firstTourAxes[c.id] || c.v2Axes.map((a) => [a.name, a.evidence]);
+          const selected = Number.isInteger(s.tourAxis) ? s.tourAxis : 0;
+          const compare = Number.isInteger(s.tourCompare) ? s.tourCompare : (selected===3?1:3);
+          const first = c.id === "skill" ? "青木さんが新人に教えた日は、生産数がふだんより20個少なくなりました。" : `${c.name}では「${c.action}」という働きを評価に含めるか考えます。`;
+          const later = guidedFacts[c.id]?.[Math.min(s.tourDay||0,(guidedFacts[c.id]?.length||1)-1)]?.fact || c.evidence;
+          const startCompare = evaluateAxes(c.v2People, selected), changedCompare = evaluateAxes(c.v2People, compare);
+          const amount = (evaluation) => evaluation.status === "ready" ? evaluation.rows.find((r)=>r.id==="A")?.amount : null;
+          const delta = amount(startCompare) !== null && amount(changedCompare) !== null ? amount(changedCompare)-amount(startCompare) : null;
+          const result = delta !== null ? `「${axes[compare][0]}」を重視すると、この試算では青木さんの取り分が${delta>0?" "+delta.toLocaleString("ja-JP")+"ポイント増え":" "+Math.abs(delta).toLocaleString("ja-JP")+"ポイント減り"}ます。` : "この事例は確認済み得点がないため、配分は保留です。";
+          const share = `${c.name}の架空の事例による試算です。\nその日の仕事：${first}\n後で分かったこと：${later}\n評価の結果：${result}\n皆さんの職場では、どんな仕事が今の評価から漏れていますか？`;
+          const thirtySecond = c.id === "skill" ? "たとえば、新人に教えた日は自分で作れる部品が減りますよね。ところが1年後、その新人が別の人に教えていました。このデモでは、同じ記録を使って会社が何を重視するかを比べます。皆さんの職場なら、どこまで評価に入れますか？" : c.id === "medical" ? "夜勤のスタッフの声を、誰が試作の場に届けるかを考える事例です。試す機会を作ったことと、使いやすさが確認できたことは分けて見ます。皆さんなら、誰のどんな働きを評価に含めますか？" : c.id === "stars" ? "字幕を望む声を受け、試写や上映の準備を進める場面を考える事例です。これは架空の場面で、字幕利用が参加者の増加を示すものではありません。皆さんなら、提案と実施のどちらをどう評価しますか？" : `${c.name}では「${c.action}」という働きを取り上げます。実際に確認できたことと、後から分かる成果を分けて考えます。皆さんの場なら、何を確かめて評価しますか？`;
+          return `<p class="eyebrow">${html(c.name)} ／ 人に伝える</p><h1>同僚に説明するときは、この3点から話せます</h1><section class="tour-share"><p><b>その日の仕事</b><br>${html(first)}</p><p><b>後で分かったこと</b><br>${html(later)}</p><p><b>評価を比べた結果</b><br>${html(result)}</p><p class="info">${html(c.name)}の架空の事例による試算です。実際の制度や確定した報酬ではありません。</p><label>説明文（選択してコピーできます）<textarea readonly data-share-text>${html(share)}</textarea></label>${button("説明文をコピーする",async()=>{try{await navigator.clipboard.writeText(share);notice="説明文をコピーしました";}catch{notice="文章を選んでコピーしてください";} render();})}<h2>初めて聞く人への30秒の例</h2><p>${html(thirtySecond)}</p><p><b>皆さんの職場では、どんな仕事が今の評価から漏れていますか？</b></p>${primary("同じ事例を最初から見る",()=>reset(c.id))}</section>${detail("さらに詳しく試す", `${button("現場の判断から見る",()=>{s.tourReturn=18;go(0);})}${button("同じ履歴で5軸を比較する",()=>{s.v2Axis=selected;s.origin=15;s.tourReturn=18;go(10);})}${button("将来還元率と貢献履歴",()=>{s.v2Axis=selected;s.origin=15;s.tourReturn=18;go(12);})}${button("原資負担を比べる",()=>{s.v2Axis=selected;s.origin=15;s.tourReturn=18;go(13);})}${button("全事例を見る",()=>go(9))}`)}`;
+        }
         case 0:
           return `<div class="intro"><div><p class="eyebrow">${c.name}　／　代表・役員として体験</p><h1>${first}</h1><p class="goal"><b>チームの目標</b>　${m.goal}</p></div><div class="decision"><b>現場の判断から体験する</b>${choices
             .map((v, i) =>
@@ -568,8 +635,10 @@ export function mount(root, host = "skill", fieldURL = "/") {
         }
         case 8:
           return `<h1>${c.name}の現場記録</h1>${time()}${grid(box(c.report, line("担当", m.actor) + line("内容", c.action) + detail("当日の資料", skill ? "日報　実演後に練習。教材　佐藤さんが作った手順書。" : c.report)), box(atReview ? obs.source : "確認前", atReview ? table(obs) + roles() + info(c.other) : "後日確認します。"))}${linkResearch()}${primary("体験に戻る", back)}`;
-        case 9:
-          return `<h1>別の事例で試す</h1><p>教材を選ぶと、今の試算とメモを終了します。</p><div class="library">${cases.map((x) => button(`<b>${x.name}</b><small>${x.question}</small>`, () => reset(x.id))).join("")}</div>`;
+        case 9: {
+          const preview = cases.find((x) => x.id === s.libraryPreview);
+          return `<h1>事例を選ぶ</h1><p>まず内容を見てから、体験する事例を選べます。事例を見るだけでは、今の試算は消えません。</p>${caseGroups.map(([group, ids]) => `<section class="case-group"><h2>${group}</h2><div class="library">${ids.map((id) => { const x=cases.find((item)=>item.id===id); return button(`<b>${x.id==="skill"?"初めての方へ　": ""}${html(x.name)}</b><small>${html(x.question)}</small>`,()=>{s.libraryPreview=x.id;},`case-card${s.libraryPreview===x.id?" active":""}`); }).join("")}</div></section>`).join("")}${preview ? `<section class="case-preview"><h2>${html(preview.name)}</h2><p>${html(preview.question)}</p><p>体験を始めると、現在の試算と入力したメモは終了します。</p>${button("元の事例に戻る",()=>{s.libraryPreview=null;go(s.libraryFrom ?? 15);})}${primary(`「${html(preview.name)}」を選ぶ`,()=>{if(confirm(`現在の事例から「${preview.name}」へ切り替えます。今の試算と入力したメモは終了します。続けますか？`))reset(preview.id);})}</section>` : ""}`;
+        }
         case 10:
           return `<h1>組織として、どんな貢献を重視しますか？</h1><p>行動の選択：${html(picked)}。ここでは行動を選び直さず、同じ活動履歴をどの基準で評価するかを選びます。</p>
 <div class="v2-axis-grid">${c.v2Axes.map((axis, index) => button(`<b>${index + 1}. ${html(axis.name)}</b><span>${html(axis.condition)}</span>`, () => { s.v2Axis = index; }, `v2-axis-choice${s.v2Axis === index ? " active" : ""}`, false, s.v2Axis === index)).join("")}</div>
@@ -636,17 +705,17 @@ ${info("この画面はローカル教材の試算です。保存台帳・認可
       host === "skill"
         ? '<a href="/classic">従来の5人の試算</a><a href="/research/compare">研究モード</a>'
         : `<a href="${fieldURL}">現場のデモへ</a>`;
-    root.innerHTML = `<div class="exec"><header><b>貢献の見える化</b><small>架空の事例</small><div>${step ? button("前へ", back) : ""}${step ? button("取り消す", () => {}, "undo", !undo.length) : ""}${
+    root.innerHTML = `<div class="exec"><header><b>貢献の見える化</b><small>架空の事例</small><div>${step !== 15 && step !== 9 && step !== 0 ? button("戻る", back) : ""}${s.tourReturn && step !== 18 ? button("説明画面へ戻る",()=>go(18)) : ""}${step !== 9 ? button("事例一覧", () => { s.libraryFrom=s.step; s.step=9; s.libraryPreview=null; }) : button("元の画面へ戻る", back)}${undo.length ? button("直前の変更を元に戻す", () => {}, "undo") : ""}${
       step
         ? button("最初から", () => {
             if (confirm("この教材の試算とメモを初期化しますか？")) reset(c.id);
           })
         : ""
     }</div></header>
- <main tabindex="-1">${step && step !== 9 ? `<div class="progress"><b>${step >= 10 && step <= 14 ? "5軸評価 " + (step - 9) + " / 5　" : step <= 5 ? "現場の判断 " + step + " / 5　" : ""}${titles[step]}</b>　${c.name}　／　${m.goal}</div>` : ""}
+ <main tabindex="-1">${step && step !== 9 ? `<div class="progress"><b>${step >= 15 && step <= 18 ? `はじめての方へ　${step-14} / 4　${titles[step]}` : step >= 10 && step <= 14 ? "5軸評価 " + (step - 9) + " / 5　" : step <= 5 ? "現場の判断 " + step + " / 5　" : titles[step]}</b>　${c.name}　／　${m.goal}</div>` : ""}
  ${step <= 6 ? badge : ""}<div role="alert">${html(error)}</div><div role="status">${html(notice)}</div>${content()}
- <footer>${step !== 9 && host === "skill" ? button("別の事例で試す", () => go(9), "link") : ""}${step === 6 ? field() : ""}${step > 0 && step < 6 ? publicButton() : ""}${home}</footer></main></div>`;
-    const note = root.querySelector("textarea");
+ <footer>${step === 6 ? field() : ""}${step > 0 && step < 6 ? publicButton() : ""}${home}</footer></main></div>`;
+    const note = root.querySelector("textarea:not([data-share-text])");
     if (note) note.value = memo;
   }
   function handle(e) {
@@ -707,6 +776,21 @@ ${info("この画面はローカル教材の試算です。保存台帳・認可
   };
   root.addEventListener("click", handle);
   root.addEventListener("input", input);
+  root.addEventListener("change", (e) => {
+    if (e.target.matches('input[name="tour-axis"]')) {
+      s.tourAxis = Number(e.target.value);
+      store();
+      const y=window.scrollY;
+      render();
+      window.scrollTo(0,y);
+      root.querySelector(`input[name="tour-axis"][value="${s.tourAxis}"]`)?.focus({preventScroll:true});
+    }
+    if (e.target.matches("[data-tour-compare]")) {
+      s.tourCompare = Number(e.target.value);
+      store();
+      render();
+    }
+  });
   window.addEventListener("pagehide", leave);
   render();
   if (restore) requestAnimationFrame(() => window.scrollTo(0, restore));

@@ -1,0 +1,177 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import fs from "node:fs";
+import { cases } from "../src/executive/cases.mjs";
+import { inspectText } from "./executive-colors.mjs";
+
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright");
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined });
+const base = process.env.SIM_URL || "http://127.0.0.1:3010";
+const output = "docs/DAO_Executive_Demo_Kit/検証記録/first-time-tour";
+fs.mkdirSync(output, { recursive: true });
+const palette = [[24,35,43],[0,84,69],[134,40,32],[255,255,255]];
+try {
+  for (const [width,height] of [[1920,1080],[1366,768],[390,844],[360,800]]) {
+    const page = await browser.newPage({ viewport:{width,height}, deviceScaleFactor:1 });
+    page.setDefaultTimeout(10000);
+    page.on("pageerror", error => { throw error; });
+    page.on("console", msg => { if (msg.type()==="error") process.stderr.write(`browser console: ${msg.text()}\n`); });
+    page.on("requestfailed", request => process.stderr.write(`request failed: ${request.url()} ${request.failure()?.errorText}\n`));
+    await page.addInitScript(() => sessionStorage.clear());
+    const body = () => page.locator("body").innerText();
+    const audit = async (state) => {
+      const colors = await page.evaluate(inspectText, palette);
+      assert.deepEqual(colors.issues, [], `${width} ${state}: ${JSON.stringify(colors.issues.slice(0,2))}`);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      assert.equal(overflow, 0, `${width} ${state}: horizontal overflow`);
+    };
+    await page.goto(base,{waitUntil:"networkidle"});
+    assert.ok((await body()).includes("はじめての方へ　1 / 4　仕事を見る"), await body());
+    await audit("start");
+    if (width===1366) await page.screenshot({path:`${output}/skill-1-work.png`,fullPage:true});
+    if (width===1366) {
+      assert.equal(await page.locator('input[name="tour-axis"]').count(),5);
+      const options=await page.locator(".tour-choice").allTextContents();
+      assert.match(options[0],/作業の手順を教えたこと/);
+      assert.ok(!(await body()).includes("行動は未選択"));
+      await audit("skill-unselected-disabled");
+      await page.locator('input[name="tour-axis"][value="0"]').focus();
+      await page.keyboard.press("ArrowDown");
+      assert.equal(await page.locator('input[name="tour-axis"][value="1"]').isChecked(),true);
+      for (const choice of [0,1,2,3,4]) {
+        await page.locator(`input[name="tour-axis"][value="${choice}"]`).check();
+        assert.equal(await page.locator(`input[name="tour-axis"][value="${choice}"]`).isChecked(),true);
+        assert.ok((await body()).includes("選択中"));
+        await audit(`skill-axis-${choice}`);
+      }
+      await page.locator('input[name="tour-axis"][value="1"]').check();
+      assert.equal(await page.locator(".exec .primary").isDisabled(),false);
+      assert.equal(await page.locator('input[name="tour-axis"][value="1"]').evaluate(el=>document.activeElement===el),true);
+      await page.evaluate(()=>{document.documentElement.style.zoom="150%";});
+      await audit("skill-150-percent-text-zoom");
+      await page.evaluate(()=>{document.documentElement.style.zoom="";});
+      await page.locator(".exec .primary").click();
+      assert.ok((await body()).includes("3回のうち2回"));
+      await audit("skill-six-months");
+      await page.screenshot({path:`${output}/skill-2-six-months.png`,fullPage:true});
+      await page.getByRole("button",{name:"戻る"}).click();
+      assert.equal(await page.locator('input[name="tour-axis"][value="1"]').isChecked(),true);
+      await page.locator(".exec .primary").click();
+      await page.getByRole("button",{name:"1年後"}).click();
+      assert.ok((await body()).includes("別の新人に作業を教えました"));
+      await page.getByRole("button",{name:"3年後"}).click();
+      assert.ok((await body()).includes("因果関係は確認できません"));
+      await page.getByRole("button",{name:"評価の違いを比べる"}).click();
+      const select=page.locator("[data-tour-compare]");
+      await select.selectOption("3");
+      const comparison=await body();
+      assert.ok(comparison.includes("3,818 pt"),comparison);
+      assert.ok(comparison.includes("4,500 pt"),comparison);
+      assert.ok(comparison.includes("682 pt"),comparison);
+      await page.getByRole("button",{name:"戻る"}).click();
+      assert.equal(await page.getByRole("button",{name:"3年後"}).getAttribute("aria-pressed"),"true");
+      await page.locator(".exec .primary").click();
+      await audit("skill-comparison");
+      await page.screenshot({path:`${output}/skill-3-comparison.png`,fullPage:true});
+      await page.getByRole("button",{name:"人に伝える"}).click();
+      assert.ok((await body()).includes("682ポイント増え"));
+      await page.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async()=>{}}}));
+      await page.getByRole("button",{name:"説明文をコピーする"}).click();
+      assert.ok((await body()).includes("説明文をコピーしました"));
+      await audit("skill-share");
+      await page.screenshot({path:`${output}/skill-4-share.png`,fullPage:true});
+      await page.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async()=>{throw new Error("blocked")}}}));
+      await page.getByRole("button",{name:"説明文をコピーする"}).click();
+      assert.ok((await body()).includes("文章を選んでコピーしてください"));
+      await audit("copy-failure");
+      await page.locator("[data-share-text]").selectText();
+      await page.locator("summary").filter({hasText:"さらに詳しく試す"}).click();
+      await page.getByRole("button",{name:"同じ履歴で5軸を比較する"}).click();
+      assert.equal(await page.locator(".v2-axis-grid button").count(),5);
+      await audit("advanced-five-axis");
+      await page.locator(".exec .primary").click();
+      assert.ok((await body()).includes("3,818 pt"));
+      await audit("advanced-allocation");
+      await page.locator(".exec .primary").click();
+      assert.ok((await body()).includes("率を構成する個別履歴"));
+      await audit("advanced-future-rate-history");
+      await page.locator(".exec .primary").click();
+      assert.ok((await body()).includes("組織が追加原資を負担"));
+      await audit("advanced-funding");
+      await page.locator(".exec .primary").click();
+      assert.ok((await body()).includes("意思決定者"));
+      await audit("advanced-responsibility");
+      await page.getByRole("button",{name:"説明画面へ戻る"}).click();
+      assert.ok((await body()).includes("同僚に説明するとき"));
+      await page.getByRole("button",{name:"同じ事例を最初から見る"}).click();
+      await page.locator('input[name="tour-axis"][value="3"]').check();
+      await page.locator(".exec .primary").click();
+      await page.locator(".exec .primary").click();
+      const reversed=await body();
+      assert.ok(reversed.includes("-682 pt"),reversed);
+      await page.locator(".exec .primary").click();
+      assert.ok((await body()).includes("682ポイント減り"));
+      await page.getByRole("button",{name:"同じ事例を最初から見る"}).click();
+      await page.locator('input[name="tour-axis"][value="2"]').check();
+      await page.locator(".exec .primary").click();
+      await page.locator(".exec .primary").click();
+      await page.locator("summary").filter({hasText:"全員の内訳を見る"}).click();
+      const qualityComparison=await body();
+      assert.ok(qualityComparison.includes("青木さん\n4,000 →"),qualityComparison);
+      assert.ok(qualityComparison.includes("Bさん\n4,000 →"),qualityComparison);
+      assert.ok(qualityComparison.includes("Cさん\n4,000 →"),qualityComparison);
+      await audit("skill-quality-focus");
+      await page.locator(".exec .primary").click();
+      await page.getByRole("button",{name:"事例一覧"}).click();
+      assert.ok((await body()).includes("まず内容を見てから"));
+      await page.getByRole("button",{name:/市民プラネタリウム/}).click();
+      await page.getByRole("button",{name:/元の事例に戻る/}).click();
+      assert.ok((await body()).includes("同僚に説明するとき"));
+      await page.getByRole("button",{name:"事例一覧"}).click();
+      await page.getByRole("button",{name:/医療機器の共同開発/}).click();
+      page.once("dialog", dialog=>dialog.accept());
+      await page.locator(".case-preview .primary").click();
+      assert.ok((await body()).includes("次の試作に、誰の意見を取り入れますか？"), await body());
+    } else {
+      await page.locator('input[name="tour-axis"][value="1"]').check();
+      assert.ok(!(await body()).includes("行動は未選択"));
+      await page.locator(".exec .primary").click();
+      assert.ok((await body()).includes("3回のうち2回"));
+      await audit("skill-six-months");
+      await page.locator(".exec .primary").click();
+      await page.locator("[data-tour-compare]").selectOption("3");
+      assert.ok((await body()).includes("3,818 pt"));
+      assert.ok((await body()).includes("4,500 pt"));
+      await audit("skill-comparison");
+      await page.locator(".exec .primary").click();
+      assert.ok((await body()).includes("682ポイント増え"));
+      await audit("skill-share");
+      // Exercise each viewport and all case-specific axis labels, pending states, and the four-screen flow.
+      for (let index=1; index<cases.length; index++) {
+        await page.getByRole("button",{name:"事例一覧"}).click();
+        await page.getByRole("button",{name:new RegExp(cases[index].name)}).click();
+        page.once("dialog", dialog=>dialog.accept());
+        await page.locator(".case-preview .primary").click();
+        assert.ok((await body()).includes(cases[index].name));
+        if (cases[index].id==="medical") {
+          await page.locator(".tour-action summary").click();
+          await page.getByRole("button",{name:"現場で試した人も交えて決める"}).click();
+          assert.ok((await body()).includes("今の選択：現場で試した人も交えて決める"));
+        }
+        if (cases[index].id==="stars") assert.ok((await body()).includes("架空の場面"));
+        const firstAxis=page.locator('input[name="tour-axis"]').first();
+        await firstAxis.check();
+        await page.locator(".exec .primary").click();
+        await page.locator(".exec .primary").click();
+        assert.ok((await body()).includes(cases[index].id==="skill"?"同じ記録":"配分を保留"), await body());
+        await audit(`${cases[index].id}-comparison`);
+        await page.locator(".exec .primary").click();
+        assert.ok((await body()).includes("同僚に説明するとき"));
+        await audit(`${cases[index].id}-share`);
+      }
+      await page.screenshot({path:`${output}/all-cases-${width}.png`,fullPage:true});
+    }
+    await page.close();
+    process.stdout.write(`${width}px passed\n`);
+  }
+} finally { await browser.close(); }
