@@ -142,7 +142,8 @@ export function ResearchProvider({
     const next = saved ?? defaults;
     /* eslint-disable react-hooks/set-state-in-effect -- hydrate from localStorage once */
     setDataVariantState(next.dataVariant);
-    setAsOfState(next.asOf);
+    const requested = new URLSearchParams(window.location.search).get('executive');
+    setAsOfState(requested && ['0','6','12','36'].includes(requested) ? Number(requested) as AsOfMonth : next.asOf);
     setEarlyPermilleState(next.earlyPermille);
     setRatePerPointState(next.ratePerPoint);
     setPoolBudgetState(next.poolBudget);

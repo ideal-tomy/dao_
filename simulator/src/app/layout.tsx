@@ -18,7 +18,7 @@ const shipporiMincho = Shippori_Mincho({
 });
 
 export const metadata: Metadata = {
-  title: "活動と報酬のシミュレーション｜技能継承",
+  title: "貢献の見える化｜経営者向けシミュレーター",
   description:
     "5人の活動と6か月後の成果をもとに、評価の割合で報酬がどう変わるかを試算できます。",
 };

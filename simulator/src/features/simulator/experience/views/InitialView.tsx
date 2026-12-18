@@ -3,6 +3,7 @@
 import { useLayoutEffect } from "react";
 import Link from "next/link";
 import { PERMILLE_FULL, useExperience } from "../ExperienceProvider";
+import { SelectedPeople } from '../SelectedPeople';
 import { FlowNav } from "../FlowNav";
 import { formatSignedYen } from "../format";
 import { interpretNetDiff } from "../interpret";
@@ -30,6 +31,7 @@ export function InitialView() {
           活動の点数だけで報酬を決めます。各自の報酬から活動費を引いた金額を比べます。
         </p>
       </header>
+      <SelectedPeople result={result} />
 
       <section className="rounded-md border border-line bg-card p-4">
         <p className="text-[12px] font-bold text-text">活動費を引いた後の差（Bさん − Aさん）</p>

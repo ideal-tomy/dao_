@@ -73,3 +73,12 @@ test("same input yields same ledger", () => {
   const b = evaluate(input);
   assert.deepEqual(a, b);
 });
+test("教材に依存しない5人の支払額・費用・残額",()=>{
+  const early=run(0,300)
+  assert.equal(net(early,"A"),-50)
+  for (const [rate,sum] of [[1000,3050],[300,2665]] as const){
+    const result=run(6,rate)
+    assert.equal(result.participants.reduce((n,p)=>n+p.settledTotal,0),sum)
+    assert.equal(result.poolRemaining,5000-sum)
+  }
+})

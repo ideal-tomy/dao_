@@ -7,6 +7,7 @@ import { PERMILLE_FULL, useExperience } from "../ExperienceProvider";
 import { CompareBlocks } from "../CompareBlocks";
 import { CompareTable } from "../CompareTable";
 import { DualRuleBars } from "../DualRuleBars";
+import { SelectedPeople } from '../SelectedPeople';
 import { FlowNav } from "../FlowNav";
 import { formatSignedYen } from "../format";
 import { interpretNetDiff } from "../interpret";
@@ -38,6 +39,7 @@ export function CompareView() {
           活動だけで決める場合と、活動を30%、成果を70%として計算する場合を比べます。成果分は6か月後に確定します。
         </p>
       </header>
+      <SelectedPeople result={staged} baseline={baseline} />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
         <TimeControls />

@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { allPersonStoryStates, nextStoryAsOf, storyAsOfLabel } from "./confirmation";
+import {
+  allPersonStoryStates,
+  nextStoryAsOf,
+  storyAsOfLabel,
+} from "./confirmation";
 import { STORY_PEOPLE } from "./people";
 import { PersonTimeline } from "./PersonTimeline";
 import { useStory } from "./StoryProvider";
@@ -50,6 +54,12 @@ export function TimeView() {
       <div className="mt-6">
         <Link
           href="/experience/initial"
+          onClick={() =>
+            sessionStorage.setItem(
+              "skill-comparison-people",
+              selectedIds.join(","),
+            )
+          }
           className="text-[14px] font-bold text-link underline-offset-2 hover:underline"
         >
           当日の報酬を見る
@@ -57,18 +67,35 @@ export function TimeView() {
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card px-4 py-3 md:static md:mt-10 md:border-0 md:bg-transparent md:p-0">
-        <button
-          type="button"
-          onClick={advanceMonth}
-          disabled={!canAdvance}
-          className={`inline-flex min-h-[52px] w-full items-center justify-center rounded-md px-8 text-[14px] font-bold md:w-auto ${
-            canAdvance
-              ? "bg-dark text-on-dark"
-              : "cursor-not-allowed border border-line bg-band text-text"
-          }`}
-        >
-          {canAdvance ? `${storyAsOfLabel(nextStoryAsOf(asOf))}後を見る` : "3年後まで確認しました"}
-        </button>
+        {asOf >= 6 ? (
+          <Link
+            href="/experience/compare"
+            onClick={() =>
+              sessionStorage.setItem(
+                "skill-comparison-people",
+                selectedIds.join(","),
+              )
+            }
+            className="inline-flex min-h-[52px] w-full items-center justify-center rounded-md bg-dark px-6 font-bold text-on-dark"
+          >
+            同じ仕事を2つの配分で比較する
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={advanceMonth}
+            disabled={!canAdvance}
+            className={`inline-flex min-h-[52px] w-full items-center justify-center rounded-md px-8 text-[14px] font-bold md:w-auto ${
+              canAdvance
+                ? "bg-dark text-on-dark"
+                : "cursor-not-allowed border border-line bg-band text-text"
+            }`}
+          >
+            {canAdvance
+              ? `${storyAsOfLabel(nextStoryAsOf(asOf))}後を見る`
+              : "3年後まで確認しました"}
+          </button>
+        )}
       </div>
     </div>
   );

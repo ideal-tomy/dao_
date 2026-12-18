@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { MarkRow } from "./MarkRow";
 import { STORY_PEOPLE, getStoryPerson } from "./people";
 import { useStory } from "./StoryProvider";
 import { WorkIcon } from "./WorkIcon";
 
+const subscribe = () => () => {};
 export function PeopleView() {
+  const interactive = useSyncExternalStore(subscribe, () => true, () => false);
   const { scenario, selectedIds, toggleSelected } = useStory();
   const [focusId, setFocusId] = useState(STORY_PEOPLE[0]!.id);
 
@@ -47,6 +49,7 @@ export function PeopleView() {
               <li key={p.id} className="shrink-0 lg:shrink">
                 <button
                   type="button"
+                  disabled={!interactive}
                   onClick={() => setFocusId(p.id)}
                   className={`min-h-12 w-full rounded-md border px-3 py-3 text-left ${
                     active
@@ -98,6 +101,7 @@ export function PeopleView() {
           </div>
           <button
             type="button"
+            disabled={!interactive}
             onClick={() => toggleSelected(focus.id)}
             className={`mt-6 inline-flex min-h-[52px] w-full items-center justify-center rounded-md border px-6 text-[14px] font-bold sm:w-auto ${
               selectedIds.includes(focus.id)

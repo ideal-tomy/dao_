@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PERMILLE_FULL, useExperience } from "../ExperienceProvider";
 import { DualRuleBars } from "../DualRuleBars";
 import { EarlyShareSlider } from "../EarlyShareSlider";
+import { SelectedPeople } from '../SelectedPeople';
 import { FlowNav } from "../FlowNav";
 import { formatSignedYen } from "../format";
 import { interpretNetDiff } from "../interpret";
@@ -35,6 +36,7 @@ export function AdjustView() {
           活動の割合を上げると、成果の割合が下がります。変更すると5人の報酬が更新されます。
         </p>
       </header>
+      <SelectedPeople result={adjusted} baseline={baseline} />
 
       <TimeControls />
 
