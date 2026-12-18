@@ -176,6 +176,33 @@
 .exec .decision {
   box-shadow: 0 16px 40px #163d3110;
 }
+.exec .v2-entry {
+  margin-top: 22px;
+  padding: 18px;
+  background: #e2f3ed;
+  border-color: var(--link);
+}
+.exec .v2-entry h2 {
+  margin-top: 0;
+}
+.exec .v2-entry-axis-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0;
+}
+.exec .v2-entry-axis-list button {
+  min-width: 0;
+  margin: 0;
+  padding: 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--text);
+  text-align: center;
+  font-weight: 700;
+  justify-content: center;
+}
 .exec .choose,
 .exec section button {
   margin: 8px 0;
@@ -431,6 +458,9 @@
     grid-template-columns: 1fr;
     gap: 8px;
     margin: 12px 0 18px;
+  }
+  .exec .v2-entry-axis-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .exec .v2-axis-choice {
     min-height: 72px;

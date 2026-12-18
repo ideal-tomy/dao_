@@ -61,7 +61,7 @@ function initial(id) {
     view: 0,
     edits: {},
     appeal: 0,
-    v2Axis: 0,
+    v2Axis: null,
     v2RateMode: "hold",
     v2FundingMode: "additional",
     v2AdditionalBudget: 100,
@@ -88,12 +88,12 @@ export function mount(root, host = "skill", fieldURL = "/") {
       restore = s.scroll;
     }
   } catch {}
-  if (!Number.isInteger(s.v2Axis) || s.v2Axis < 0 || s.v2Axis > 4) s.v2Axis = 0;
+  if (s.v2Axis !== null && (!Number.isInteger(s.v2Axis) || s.v2Axis < 0 || s.v2Axis > 4)) s.v2Axis = null;
   if (!["hold", "approved", "corrected", "negative", "renewed"].includes(s.v2RateMode)) s.v2RateMode = "hold";
   if (!["additional", "fixed"].includes(s.v2FundingMode)) s.v2FundingMode = "additional";
   if (![50, 100].includes(s.v2AdditionalBudget)) s.v2AdditionalBudget = 100;
   if (!["implementation", "decision-info"].includes(s.v2Responsibility)) s.v2Responsibility = "implementation";
-  const primary = (label, fn) => button(label, fn, "primary");
+  const primary = (label, fn, disabled = false) => button(label, fn, "primary", disabled);
   function button(label, fn, cls = "", disabled = false, pressed) {
     const i = handlers.push(fn) - 1;
     return `<button type="button" data-x="${i}" class="${cls}" ${disabled ? "disabled" : ""} ${pressed === undefined ? "" : 'aria-pressed="' + pressed + '"'}>${label}</button>`;
@@ -138,7 +138,7 @@ export function mount(root, host = "skill", fieldURL = "/") {
     const met = assess(c.id, target, s.rule, target.known);
     const current = skill ? "生産を優先する" : c.baseline,
       alternative = skill ? "2時間を指導に使う" : c.action;
-    const picked = s.choice ? alternative : current;
+    const picked = s.choice === null ? "未選択（行動は設定しません）" : s.choice ? alternative : current;
     const actionName = skill ? "指導" : c.id === "care" ? "支援" : "活動";
     const first = skill
       ? "新人に仕事を教えると、今月の生産実績が下がります。あなたならどうしますか？"
@@ -173,6 +173,7 @@ export function mount(root, host = "skill", fieldURL = "/") {
           : "指標に出ない仕事が見落とされる";
     const v2EvidenceEvents = () => {
       const axis = c.v2Axes[s.v2Axis];
+      if (!axis) return [];
       const event = (id, delta, approvedMonth, expiresMonth, reason, status = "approved") => ({
         id: `${c.id}-${id}`,
         participantId: "A",
@@ -310,7 +311,7 @@ export function mount(root, host = "skill", fieldURL = "/") {
     function content() {
       switch (step) {
         case 0:
-          return `<div class="intro"><div><p class="eyebrow">${c.name}　／　代表・役員として体験</p><h1>${first}</h1><p class="goal"><b>チームの目標</b>　${m.goal}</p></div><div class="decision"><b>あなたの判断を選んでください</b>${choices
+          return `<div class="intro"><div><p class="eyebrow">${c.name}　／　代表・役員として体験</p><h1>${first}</h1><p class="goal"><b>チームの目標</b>　${m.goal}</p></div><div class="decision"><b>現場の判断から体験する</b>${choices
             .map((v, i) =>
               button(
                 `<span>${v}</span><span aria-hidden="true">→</span>`,
@@ -323,7 +324,8 @@ export function mount(root, host = "skill", fieldURL = "/") {
             )
             .join(
               "",
-            )}<small>両方の結果を比較できます。所要時間は約3分です。</small></div></div>`;
+            )}<small>行動の選択から始めます。両方の結果を比較できます。</small>
+<section class="v2-entry"><h2>5軸評価から体験する</h2><p>重視する貢献を選ぶと確認根拠を見られます。行動は未選択のまま進みます。</p><div class="v2-entry-axis-list">${c.v2Axes.map((axis, index) => button(html(axis.name), () => { s.choice = null; s.origin = 0; s.v2Axis = index; go(10); }, "v2-entry-axis")).join("")}</div>${primary("5つの基準を見て選ぶ　→", () => { s.choice = null; s.origin = 0; s.v2Axis = null; go(10); })}</section></div></div>`;
         case 1:
           return `<h1>今の評価に残るのは、どんな仕事ですか？</h1>${grid(...choices.map((v, i) => box(s.choice === i ? "あなたの選択" : "比較する案（仮定）", `<p>${v}</p>${skill ? `<strong>${production(i * 2)} 個</strong><div class="meter"><i style="width:${(production(i * 2) / 80) * 100}%"></i></div>${line("生産", 8 - i * 2 + "時間")}${line("指導", i * 2 + "時間")}` : line("集計の対象", i ? c.report : c.metric)}`)))}${info(skill ? "1日8時間、1時間に10個と仮定。生産数だけを見ると20個の差がつき、教えた2時間は実績に残りません。" : c.metric + "だけでは「" + c.action + "」という仕事は見えません。")}${next(!s.choice ? "もし別案を選んでいたら" : "その後の影響を追う")}`;
         case 2:
@@ -407,6 +409,7 @@ export function mount(root, host = "skill", fieldURL = "/") {
  )}
  ${primary("5軸評価と将来還元を試す　→", () => {
    s.origin = step;
+   s.v2Axis = null;
    go(10);
  })}${button("従来の来期仮説を見る", () => go(5), "link")}`;
         }
@@ -568,10 +571,10 @@ export function mount(root, host = "skill", fieldURL = "/") {
         case 9:
           return `<h1>別の事例で試す</h1><p>教材を選ぶと、今の試算とメモを終了します。</p><div class="library">${cases.map((x) => button(`<b>${x.name}</b><small>${x.question}</small>`, () => reset(x.id))).join("")}</div>`;
         case 10:
-          return `<h1>組織として、どんな貢献を重視しますか？</h1><p>最初の行動選択：${html(picked)}。ここではその判断を書き換えず、同じ活動履歴をどの基準で評価するかを選びます。</p>
+          return `<h1>組織として、どんな貢献を重視しますか？</h1><p>行動の選択：${html(picked)}。ここでは行動を選び直さず、同じ活動履歴をどの基準で評価するかを選びます。</p>
 <div class="v2-axis-grid">${c.v2Axes.map((axis, index) => button(`<b>${index + 1}. ${html(axis.name)}</b><span>${html(axis.condition)}</span>`, () => { s.v2Axis = index; }, `v2-axis-choice${s.v2Axis === index ? " active" : ""}`, false, s.v2Axis === index)).join("")}</div>
-${box("選んだ評価基準", `<h2>${html(v2Selected.axis.name)}</h2>${line("確認する根拠", html(v2Selected.axis.evidence))}${line("単位", html(v2Selected.axis.unit))}${line("適用範囲", html(v2Selected.axis.scope))}${line("確認者", html(v2Selected.axis.reviewer))}${line("見落としやすい点", html(v2Selected.axis.risk))}${line("将来の還元候補", html(v2Selected.axis.reward))}`)}
-${info("基準を選んだだけでは、点数や還元は確定しません。次の画面で同じ履歴に5つの基準を当てて比べます。")}${primary("この基準で同じ履歴を比べる　→", () => go(11))}`;
+${v2Selected ? box("選んだ評価基準", `<h2>${html(v2Selected.axis.name)}</h2>${line("確認する根拠", html(v2Selected.axis.evidence))}${line("単位", html(v2Selected.axis.unit))}${line("適用範囲", html(v2Selected.axis.scope))}${line("確認者", html(v2Selected.axis.reviewer))}${line("見落としやすい点", html(v2Selected.axis.risk))}${line("将来の還元候補", html(v2Selected.axis.reward))}`) : info("5つの基準から1つ選ぶと、確認する根拠と適用範囲を表示します。")}
+${info("教材の条件：活動履歴と確認済み得点は固定し、選んだ軸だけ重み2、ほかの軸は重み1として比較します。基準だけを選んでも、行動や評価結果は確定しません。")}${primary("この基準で同じ履歴を比べる　→", () => go(11), !v2Selected)}`;
         case 11:
           return `<h1>同じ履歴で配分を比べる</h1><p>行動と記録は固定。選んだ軸だけ重み2、ほかの軸は重み1です。架空教材の原資は12,000ptです。</p>
 ${v2Axes.map(({ axis, result }, index) => box(`${index + 1}. ${html(axis.name)}${s.v2Axis === index ? "　／　選択中" : ""}`, result.status === "ready"
@@ -640,7 +643,7 @@ ${info("この画面はローカル教材の試算です。保存台帳・認可
           })
         : ""
     }</div></header>
- <main tabindex="-1">${step && step !== 9 ? `<div class="progress"><b>${step >= 10 && step <= 14 ? step - 9 + " / 5　" : step <= 5 ? step + " / 5　" : ""}${titles[step]}</b>　${c.name}　／　${m.goal}</div>` : ""}
+ <main tabindex="-1">${step && step !== 9 ? `<div class="progress"><b>${step >= 10 && step <= 14 ? "5軸評価 " + (step - 9) + " / 5　" : step <= 5 ? "現場の判断 " + step + " / 5　" : ""}${titles[step]}</b>　${c.name}　／　${m.goal}</div>` : ""}
  ${step <= 6 ? badge : ""}<div role="alert">${html(error)}</div><div role="status">${html(notice)}</div>${content()}
  <footer>${step !== 9 && host === "skill" ? button("別の事例で試す", () => go(9), "link") : ""}${step === 6 ? field() : ""}${step > 0 && step < 6 ? publicButton() : ""}${home}</footer></main></div>`;
     const note = root.querySelector("textarea");

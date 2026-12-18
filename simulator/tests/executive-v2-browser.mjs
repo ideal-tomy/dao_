@@ -39,6 +39,53 @@ try {
         await page.locator(".library button").filter({ hasText: scenario.name }).click();
       }
       assert.ok((await body()).includes(scenario.name));
+      if (scenario.id === "skill")
+        await page.screenshot({ path: `${output}/v2-${width}-start.png`, fullPage: true });
+      assert.equal(await page.locator(".v2-entry-axis-list button").count(), 5);
+      await page.locator(".v2-entry-axis-list button").nth(3).click();
+      await audit(`${scenario.id} direct axis choice`);
+      assert.equal(await page.locator('.v2-axis-choice[aria-pressed="true"]').count(), 1);
+      assert.ok((await body()).includes(scenario.id === "skill" ? "波及" : scenario.v2Axes[3].name));
+      assert.equal(await page.locator(".exec .primary").isDisabled(), false);
+      await page.locator(".exec header button").first().click();
+      await page.getByRole("button", { name: "5つの基準を見て選ぶ" }).click();
+      await audit(`${scenario.id} 5-axis entry`);
+      if (scenario.id === "skill")
+        await page.screenshot({ path: `${output}/v2-${width}-criteria-unselected.png`, fullPage: true });
+      if (scenario.id === "skill")
+        await page.screenshot({ path: `${output}/v2-${width}-entry.png`, fullPage: true });
+      assert.equal(await page.locator('.v2-axis-choice[aria-pressed="true"]').count(), 0);
+      assert.ok((await body()).includes("行動の選択：未選択（行動は設定しません）"));
+      assert.equal(await page.locator(".exec .primary").isDisabled(), true);
+      await page.locator(".v2-axis-choice").nth(3).click();
+      assert.equal(await page.locator(".exec .primary").isDisabled(), false);
+      await main();
+      await audit(`${scenario.id} wave allocation entry`);
+      if (scenario.id === "skill") {
+        assert.ok((await body()).includes("青木さん"));
+        assert.ok((await body()).includes("4,500 pt"));
+        assert.ok((await body()).includes("3,600 pt"));
+        assert.ok((await body()).includes("3,900 pt"));
+        assert.ok((await body()).includes("計 12,000 pt"));
+        const waveRows = (await page.locator(".exec section")
+          .filter({ hasText: "4. 波及　／　選択中" })
+          .locator(".v2-allocation-row")
+          .allTextContents())
+          .map((row) => row.replaceAll(/\s+/g, " ").trim());
+        assert.match(waveRows[0], /青木さん.*4,500 pt/);
+        assert.match(waveRows[1], /Bさん.*3,600 pt/);
+        assert.match(waveRows[2], /Cさん.*3,900 pt/);
+      } else {
+        assert.ok((await body()).includes("確定保留"));
+      }
+      await page.locator(".exec header button").first().click();
+      await page.locator(".v2-axis-choice").nth(1).click();
+      await main();
+      await audit(`${scenario.id} self-reliance allocation entry`);
+      if (scenario.id === "skill") assert.ok((await body()).includes("3,818 pt"));
+      await page.locator(".exec header button").first().click();
+      await page.locator(".exec header button").first().click();
+      assert.ok((await body()).includes("現場の判断から体験する"));
       const actionChoice = page.locator(".exec .choose");
       await actionChoice.nth(1).click();
       await main();
@@ -49,7 +96,7 @@ try {
       await audit(`${scenario.id} criteria`);
       assert.equal(await page.locator(".v2-axis-choice").count(), 5);
       const chosenAction = scenario.id === "skill" ? "2時間を指導に使う" : scenario.action;
-      assert.ok((await body()).includes(`最初の行動選択：${chosenAction}`));
+      assert.ok((await body()).includes(`行動の選択：${chosenAction}`));
       await page.locator(".v2-axis-choice").nth(1).click();
       assert.equal(await page.locator(".v2-axis-choice").nth(1).getAttribute("aria-pressed"), "true");
       if (scenario.id === "skill")
