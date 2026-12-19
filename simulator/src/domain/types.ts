@@ -78,3 +78,48 @@ export type EvaluationInput = {
   policy: PolicyParams;
   asOf: AsOfMonth;
 };
+
+export type TimelineEventKind = "action" | "exit" | "outcome" | "link";
+
+export type TimelineActionEvent = {
+  id: string;
+  kind: "action";
+  recordedMonth: AsOfMonth;
+  participantId: string;
+  role: string;
+  proxyPoints: number;
+  actionCost: number;
+};
+
+export type TimelineExitEvent = {
+  id: string;
+  kind: "exit";
+  recordedMonth: AsOfMonth;
+  participantId: string;
+  role: string;
+};
+
+export type TimelineOutcomeEvent = {
+  id: string;
+  kind: "outcome";
+  recordedMonth: AsOfMonth;
+  participantId: string;
+  role: string;
+  confirmedOutcomePoints: number;
+};
+
+export type TimelineLinkEvent = {
+  id: string;
+  kind: "link";
+  recordedMonth: AsOfMonth;
+  participantId: string;
+  role: string;
+  actionMonth: AsOfMonth;
+  status: "recorded";
+};
+
+export type TimelineEvent =
+  | TimelineActionEvent
+  | TimelineExitEvent
+  | TimelineOutcomeEvent
+  | TimelineLinkEvent;

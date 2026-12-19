@@ -8,6 +8,7 @@ import {
 } from "../src/testSupport/textColorAudit.ts";
 
 const ROOT = join(import.meta.dirname, "..", "src");
+const PREVIEW_CSS = join(import.meta.dirname, "..", "public", "skill-preview", "ui.css");
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -58,4 +59,9 @@ test("simulator src passes text color static audit", () => {
     }
   }
   assert.equal(hits.length, 0, hits.join("\n"));
+});
+
+test("skill preview css passes text color static audit", () => {
+  const violations = auditTextColorSource(readFileSync(PREVIEW_CSS, "utf8"));
+  assert.equal(violations.length, 0, violations.join("\n"));
 });

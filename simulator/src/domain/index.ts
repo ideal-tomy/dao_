@@ -10,6 +10,12 @@ export type {
   PolicyParams,
   ScenarioObservation,
   ScenarioParticipant,
+  TimelineActionEvent,
+  TimelineEvent,
+  TimelineEventKind,
+  TimelineExitEvent,
+  TimelineLinkEvent,
+  TimelineOutcomeEvent,
   TrancheSummary,
 } from "./types";
 

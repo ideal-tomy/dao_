@@ -1,15 +1,16 @@
-"use client";
-import { useEffect, useRef } from "react";
-import { mount } from "../executive/demo.mjs";
-import "../executive/executive.css";
-export default function Executive() {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (ref.current) return mount(ref.current);
-  }, []);
-  return (
-    <div ref={ref}>
-      <p>経営者向けの体験を準備しています。</p>
-    </div>
-  );
+import { timelineAt } from "@/engine/timeline";
+import { loadSkillTransferScenario } from "@/scenarios/loadSkillTransfer";
+import { scenarioToTimeline } from "@/scenarios/toTimeline";
+import { AS_OF_OPTIONS } from "./asOfOptions";
+import { TimelineScreen } from "./TimelineScreen";
+
+export default function Home() {
+  const scenario = loadSkillTransferScenario();
+  const events = scenarioToTimeline(scenario);
+  const snapshots = AS_OF_OPTIONS.map(({ asOf }) => ({
+    asOf,
+    events: timelineAt(events, asOf),
+  }));
+
+  return <TimelineScreen snapshots={snapshots} />;
 }

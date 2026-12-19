@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Noto_Sans_JP, Shippori_Mincho } from "next/font/google";
-import { MvpDisclaimer } from "@/components/MvpDisclaimer";
 import "./globals.css";
 
 const notoSansJp = Noto_Sans_JP({
@@ -18,9 +17,8 @@ const shipporiMincho = Shippori_Mincho({
 });
 
 export const metadata: Metadata = {
-  title: "貢献の見える化｜経営者向けシミュレーター",
-  description:
-    "5人の活動と6か月後の成果をもとに、評価の割合で報酬がどう変わるかを試算できます。",
+  title: "貢献度測定｜記録の時系列",
+  description: "行動と後日の成果を、時点ごとに確認する画面です。",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -31,7 +29,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col bg-canvas font-sans text-text">
         <div className="flex min-h-full flex-1 flex-col">{children}</div>
-        <MvpDisclaimer />
       </body>
     </html>
   );
