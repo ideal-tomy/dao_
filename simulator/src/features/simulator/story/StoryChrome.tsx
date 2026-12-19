@@ -15,7 +15,7 @@ export function StoryChrome({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="sticky top-0 z-20 flex h-[52px] shrink-0 items-center justify-between border-b border-line bg-card px-4">
+      <header className="sim-header sticky top-0 z-20 flex shrink-0 items-center justify-between border-b border-line bg-card px-4">
         <div className="min-w-0 leading-tight">
           <p className="text-[12px] font-bold text-text">架空の事例</p>
           <p className="truncate text-[14px] font-bold text-text">{beat}</p>
@@ -27,7 +27,7 @@ export function StoryChrome({ children }: { children: ReactNode }) {
           最初の画面へ
         </Link>
       </header>
-      <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8">
         {children}
       </div>
     </div>

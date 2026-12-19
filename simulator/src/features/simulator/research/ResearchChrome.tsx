@@ -22,7 +22,7 @@ export function ResearchChrome({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="sticky top-0 z-20 flex h-[52px] shrink-0 items-center justify-between border-b border-line bg-card px-4">
+      <header className="sim-header sticky top-0 z-20 flex shrink-0 items-center justify-between border-b border-line bg-card px-4">
         <div className="flex min-w-0 items-center gap-3">
           <div
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-dark text-[14px] font-bold text-on-dark"

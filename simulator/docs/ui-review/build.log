@@ -1,0 +1,69 @@
+
+> simulator@0.1.0 build
+> next build
+
+▲ Next.js 16.5.1 (Turbopack)
+✓ Running next.config.ts took 129ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 4.4s
+  Running TypeScript ...
+  Finished TypeScript in 4.7s ...
+  Collecting page data using 15 workers ...
+  Generating static pages using 15 workers (0/19) ...
+  Generating static pages using 15 workers (4/19) 
+  Generating static pages using 15 workers (9/19) 
+  Generating static pages using 15 workers (14/19) 
+✓ Generating static pages using 15 workers (19/19) in 2.8s
+  Finalizing page optimization ...
+Turbopack build encountered 1 warning:
+./src/scenarios/loadSkillTransfer.ts:48:26
+Warning: Dynamic filesystem access causes tracing of the whole project
+  46 |   path = resolveSkillTransferPath(),
+  47 | ): SkillTransferScenario {
+> 48 |   const raw = JSON.parse(readFileSync(path, "utf8")) as unknown;
+     |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  49 |   const scenario = assertScenario(raw);
+  50 |
+  51 |   if (scenario.participants.length !== EXPECTED_PARTICIPANT_COUNT) {
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFileSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import trace:
+  Server Component:
+    ./src/scenarios/loadSkillTransfer.ts
+    ./src/app/story/layout.tsx
+
+
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /classic
+├ ○ /experience/activity
+├ ○ /experience/adjust
+├ ○ /experience/compare
+├ ○ /experience/initial
+├ ○ /experience/proposal
+├ ○ /research
+├ ○ /research/compare
+├ ○ /research/export
+├ ○ /research/failure
+├ ○ /research/ledger
+├ ○ /research/proposal
+├ ○ /research/rules
+├ ○ /story/people
+└ ○ /story/time
+
+
+○  (Static)  prerendered as static content
+

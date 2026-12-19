@@ -1,0 +1,274 @@
+
+> simulator@0.1.0 test
+> tsx --test tests/**/*.test.ts
+
+TAP version 13
+# Subtest: 08: asOf 0/1 does not expose future O values on late lines
+ok 1 - 08: asOf 0/1 does not expose future O values on late lines
+  ---
+  duration_ms: 10.6268
+  ...
+# Subtest: 08: pending late excluded from net utility
+ok 2 - 08: pending late excluded from net utility
+  ---
+  duration_ms: 1.6866
+  ...
+# Subtest: 08: failure variants B−A at asOf 6 early 30%
+ok 3 - 08: failure variants B−A at asOf 6 early 30%
+  ---
+  duration_ms: 2.9772
+  ...
+# Subtest: 08: proposal four options use engine only
+ok 4 - 08: proposal four options use engine only
+  ---
+  duration_ms: 135.4924
+  ...
+# Subtest: 08: export JSON omits research labels and xi
+ok 5 - 08: export JSON omits research labels and xi
+  ---
+  duration_ms: 1.9121
+  ...
+# Subtest: four proposals match engine at asOf 6 early 30%
+ok 6 - four proposals match engine at asOf 6 early 30%
+  ---
+  duration_ms: 145.2313
+  ...
+# Subtest: cap 60 early 100% shows B−A 200 and does not hide reversal
+ok 7 - cap 60 early 100% shows B−A 200 and does not hide reversal
+  ---
+  duration_ms: 3.2811
+  ...
+# Subtest: observation avoids 100% wording when a is already low
+ok 8 - observation avoids 100% wording when a is already low
+  ---
+  duration_ms: 1.4158
+  ...
+# Subtest: trial generation does not append policy versions
+ok 9 - trial generation does not append policy versions
+  ---
+  duration_ms: 3.7575
+  ...
+# Subtest: asOf 6 early 100% matches 08 baseline table
+ok 10 - asOf 6 early 100% matches 08 baseline table
+  ---
+  duration_ms: 13.6285
+  ...
+# Subtest: asOf 6 early 30% staged matches 08 baseline table
+ok 11 - asOf 6 early 30% staged matches 08 baseline table
+  ---
+  duration_ms: 3.3813
+  ...
+# Subtest: same input yields same ledger
+ok 12 - same input yields same ledger
+  ---
+  duration_ms: 6.5845
+  ...
+# Subtest: 教材に依存しない5人の支払額・費用・残額
+ok 13 - 教材に依存しない5人の支払額・費用・残額
+  ---
+  duration_ms: 2.0555
+  ...
+# Subtest: pool 1000 staged at asOf 6 pays early then rejects late tranche
+ok 14 - pool 1000 staged at asOf 6 pays early then rejects late tranche
+  ---
+  duration_ms: 10.3092
+  ...
+# Subtest: pool 500 staged rejects entire early tranche
+ok 15 - pool 500 staged rejects entire early tranche
+  ---
+  duration_ms: 2.5205
+  ...
+# Subtest: proxy cap 60 at asOf 6 early 100% matches 08 mock B−A 200
+ok 16 - proxy cap 60 at asOf 6 early 100% matches 08 mock B−A 200
+  ---
+  duration_ms: 10.1417
+  ...
+# Subtest: asOf 0 and 1 do not expose future outcome points on late lines
+ok 17 - asOf 0 and 1 do not expose future outcome points on late lines
+  ---
+  duration_ms: 13.0389
+  ...
+# Subtest: asOf 0 staged net utility uses settled early only
+ok 18 - asOf 0 staged net utility uses settled early only
+  ---
+  duration_ms: 1.1183
+  ...
+# Subtest: asOf 1 D exited with early retained and late pending
+ok 19 - asOf 1 D exited with early retained and late pending
+  ---
+  duration_ms: 1.2685
+  ...
+# Subtest: pending late is not counted in net utility
+ok 20 - pending late is not counted in net utility
+  ---
+  duration_ms: 1.2946
+  ...
+# Subtest: failure variants at asOf 6 early 30% match 08
+ok 21 - failure variants at asOf 6 early 30% match 08
+  ---
+  duration_ms: 11.9543
+  ...
+# Subtest: research labels do not change ledger
+ok 22 - research labels do not change ledger
+  ---
+  duration_ms: 17.8089
+  ...
+# Subtest: 経営者体験 技能継承
+ok 23 - 経営者体験 技能継承
+  ---
+  duration_ms: 24.5329
+  ...
+# Subtest: 経営者体験 医療機器の共同開発
+ok 24 - 経営者体験 医療機器の共同開発
+  ---
+  duration_ms: 3.9146
+  ...
+# Subtest: 経営者体験 介護家族の支え合い
+ok 25 - 経営者体験 介護家族の支え合い
+  ---
+  duration_ms: 2.3361
+  ...
+# Subtest: 経営者体験 学習コミュニティ
+ok 26 - 経営者体験 学習コミュニティ
+  ---
+  duration_ms: 1.405
+  ...
+# Subtest: 経営者体験 ファン・イベント運営
+ok 27 - 経営者体験 ファン・イベント運営
+  ---
+  duration_ms: 1.8761
+  ...
+# Subtest: 経営者体験 共同農園
+ok 28 - 経営者体験 共同農園
+  ---
+  duration_ms: 0.9641
+  ...
+# Subtest: 経営者体験 市民プラネタリウム
+ok 29 - 経営者体験 市民プラネタリウム
+  ---
+  duration_ms: 1.5925
+  ...
+# Subtest: 経営者体験 オープンソース開発
+ok 30 - 経営者体験 オープンソース開発
+  ---
+  duration_ms: 0.8682
+  ...
+# Subtest: 経営者体験 商店街の共同販促
+ok 31 - 経営者体験 商店街の共同販促
+  ---
+  duration_ms: 2.0666
+  ...
+# Subtest: 経営者体験 地域の公共活動助成
+ok 32 - 経営者体験 地域の公共活動助成
+  ---
+  duration_ms: 2.3235
+  ...
+# Subtest: 経営者体験 災害復旧の地域連携
+ok 33 - 経営者体験 災害復旧の地域連携
+  ---
+  duration_ms: 3.0126
+  ...
+# Subtest: 個人への反映・再送・時点・循環・仮定編集
+ok 34 - 個人への反映・再送・時点・循環・仮定編集
+  ---
+  duration_ms: 2.306
+  ...
+# Subtest: v2 5軸の評価と最大剰余配分が仕様値に一致する
+ok 35 - v2 5軸の評価と最大剰余配分が仕様値に一致する
+  ---
+  duration_ms: 58.7608
+  ...
+# Subtest: v2 将来率は翌月開始・12か月期限・更新履歴の合計で再計算する
+ok 36 - v2 将来率は翌月開始・12か月期限・更新履歴の合計で再計算する
+  ---
+  duration_ms: 2.6341
+  ...
+# Subtest: v2 原資方式は組織負担と参加者間の移転を分けて計算する
+ok 37 - v2 原資方式は組織負担と参加者間の移転を分けて計算する
+  ---
+  duration_ms: 1.6345
+  ...
+# Subtest: 経営者画面の色トークンと透過を検査する
+ok 38 - 経営者画面の色トークンと透過を検査する
+  ---
+  duration_ms: 3.3502
+  ...
+# Subtest: export JSON excludes research labels and xi
+ok 39 - export JSON excludes research labels and xi
+  ---
+  duration_ms: 10.4613
+  ...
+# Subtest: import snapshot round-trip keeps evaluation numbers
+ok 40 - import snapshot round-trip keeps evaluation numbers
+  ---
+  duration_ms: 3.7483
+  ...
+# Subtest: parent skill-transfer JSON loads with MVP constants
+ok 41 - parent skill-transfer JSON loads with MVP constants
+  ---
+  duration_ms: 5.6289
+  ...
+# Subtest: asOf 0: all unconfirmed, D still active
+ok 42 - asOf 0: all unconfirmed, D still active
+  ---
+  duration_ms: 5.3176
+  ...
+# Subtest: asOf 1: D exited, confirmation still unconfirmed
+ok 43 - asOf 1: D exited, confirmation still unconfirmed
+  ---
+  duration_ms: 0.7707
+  ...
+# Subtest: asOf 6: confirmed or observed_zero from JSON points
+ok 44 - asOf 6: confirmed or observed_zero from JSON points
+  ---
+  duration_ms: 0.7996
+  ...
+# Subtest: asOf 12 and 36 reuse month-6 confirmation
+ok 45 - asOf 12 and 36 reuse month-6 confirmation
+  ---
+  duration_ms: 0.6601
+  ...
+# Subtest: nextStoryAsOf advances along story steps
+ok 46 - nextStoryAsOf advances along story steps
+  ---
+  duration_ms: 0.6054
+  ...
+# Subtest: confirmation labels are everyday Japanese
+ok 47 - confirmation labels are everyday Japanese
+  ---
+  duration_ms: 0.4876
+  ...
+# Subtest: markCountFromPoints is staged
+ok 48 - markCountFromPoints is staged
+  ---
+  duration_ms: 0.8132
+  ...
+# Subtest: story display copy has no research terms
+ok 49 - story display copy has no research terms
+  ---
+  duration_ms: 2.1617
+  ...
+# Subtest: fixtures: forbidden light gray and opacity patterns fail
+ok 50 - fixtures: forbidden light gray and opacity patterns fail
+  ---
+  duration_ms: 3.6837
+  ...
+# Subtest: fixtures: token-based text colors pass static audit
+ok 51 - fixtures: token-based text colors pass static audit
+  ---
+  duration_ms: 0.5097
+  ...
+# Subtest: simulator src passes text color static audit
+ok 52 - simulator src passes text color static audit
+  ---
+  duration_ms: 78.6217
+  ...
+1..52
+# tests 52
+# suites 0
+# pass 52
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2689.9467

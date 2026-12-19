@@ -6,7 +6,7 @@ export function standalone(id, filename) {
   const c = cases.find((v) => v.id === id);
   if (!c || !filename.endsWith("_画面見本.html"))
     throw Error("教材と接続先の組合せを確認してください");
-  const source = ["model.mjs", "model-v2.mjs", "demo.mjs"]
+  const source = ["first-tour.mjs", "model.mjs", "model-v2.mjs", "demo.mjs"]
     .map((name) =>
       read(name)
         .replace(/^import[\s\S]*?from\s+['"][^'"]+['"];?/gm, "")
