@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const playwright = require("playwright");
 
 const baseUrl = process.env.SIM_URL ?? "http://127.0.0.1:3013";
-const widths = [390, 1280];
+const widths = [360, 390, 1280];
 const DATE_BY_AS_OF = {
   0: "2026/04/01",
   1: "2026/05/01",
@@ -48,7 +48,29 @@ async function runWidth(width, height) {
       { timeout: 15000 },
     );
     await page.waitForSelector("button[data-as-of='6']");
+    const phoneExperience = page.getByRole("region", { name: "提案と投票" });
+    const managementView = page.getByRole("region", { name: "運営画面" });
+    const phoneBox = await phoneExperience.boundingBox();
+    const managementBox = await managementView.boundingBox();
+    if (phoneBox === null || managementBox === null) failures.push("体験画面または運営画面が見つからない");
+    else if (width >= 1024 && (phoneBox.x >= managementBox.x || Math.abs(phoneBox.y - managementBox.y) > 20)) failures.push("PCで体験画面と運営画面が左右に並ばない");
+    else if (width < 1024 && phoneBox.y >= managementBox.y) failures.push("スマホ幅で体験画面が先に表示されない");
+    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) failures.push("横方向にはみ出している");
+    const governance = page.getByRole("region", { name: "提案と投票" });
 
+    await governance.scrollIntoViewIfNeeded();
+    await governance.getByLabel("提案する理由").fill("初期と後期の割合を比べるため");
+    await governance.getByRole("button", { name: "議案を登録して確認する" }).click();
+    await governance.getByRole("button", { name: "内容を確認して議決へ進む" }).click();
+    for (const [id, vote] of [["A", "yes"], ["B", "yes"], ["C", "yes"], ["D", "no"], ["E", "no"]]) {
+      await page.getByLabel("操作する人").selectOption(id);
+      await governance.getByLabel("意思").selectOption(vote);
+      await governance.getByRole("button", { name: "この内容で投票する" }).click();
+    }
+    await governance.getByText("可決しました。賛成 3人、反対 2人。").waitFor();
+    await clickAsOf(page, 6);
+    if (!(await governance.innerText()).includes("550円")) failures.push("可決後、6か月の比較へ制度変更が反映されない");
+    await clickAsOf(page, 0);
     const day0 = await sectionText(page, "記録");
     if (!day0.includes("行動")) failures.push("当日に行動が見えない");
     if (day0.includes("確認成果 90")) failures.push("当日に未来の成果点が見える");
@@ -114,8 +136,8 @@ async function runWidth(width, height) {
     const beforeUtility = await autoRegion.innerText();
     const appealRegion = page.getByRole("region", { name: "妥当性への異議" });
     await appealRegion.scrollIntoViewIfNeeded();
-    await page.locator("select").waitFor({ state: "visible" });
-    await page.locator("select").selectOption({ index: 1 });
+    await appealRegion.locator("select").waitFor({ state: "visible" });
+    await appealRegion.locator("select").selectOption({ index: 1 });
     await appealRegion.locator("textarea").fill("独立性の前提を確認したい");
     await appealRegion.getByRole("button", { name: "記録する" }).click();
     await appealRegion.getByText("純便益は変わりません").waitFor();
@@ -127,6 +149,15 @@ async function runWidth(width, height) {
       failures.push("出した異議が一覧に無い");
     }
 
+    await governance.scrollIntoViewIfNeeded();
+    await governance.getByRole("button", { name: "内容を確認して議決へ進む" }).click();
+    for (const [id, vote] of [["A", "yes"], ["B", "yes"], ["C", "yes"], ["E", "no"]]) {
+      await page.getByLabel("操作する人").selectOption(id);
+      await governance.getByLabel("意思").selectOption(vote);
+      await governance.getByRole("button", { name: "この内容で投票する" }).click();
+    }
+    await governance.getByText("可決しました。賛成 3人、反対 1人。").waitFor();
+    if (beforeUtility !== (await autoRegion.innerText())) failures.push("異議の議決で純便益が変わった");
     for (const asOf of [0, 1, 6, 12, 36]) {
       await clickAsOf(page, asOf);
       const { checked, issues } = await auditColors(page);
@@ -161,3 +192,12 @@ if (allFailures.length > 0) {
 }
 
 process.stdout.write(`timeline-screen-browser ok (${widths.join(", ")}px)\n`);
+
+
+
+
+
+
+
+
+

@@ -15,7 +15,10 @@ export {
   isHumanJudgmentScope,
   type HumanJudgmentScope,
 } from "./humanJudgment";
-export { evaluateFromTimeline, evaluationInputFromTimeline } from "./fromTimeline";
+export {
+  evaluateFromTimeline,
+  evaluationInputFromTimeline,
+} from "./fromTimeline";
 export { linkCandidatesAt } from "./linkCandidates";
 export {
   appealsAt,
@@ -34,3 +37,20 @@ export {
   decisionWeightInputsAt,
   decisionWeightInputsFromApplication,
 } from "./decisionWeightInput";
+export {
+  activeParticipantsAt,
+  castBallot,
+  createGovernanceProposal,
+  earlyPermilleAt,
+  evaluateGovernance,
+  initialGovernanceState,
+  prepareForVote,
+  proposeAppeal,
+  type Ballot,
+  type GovernanceDecision,
+  type GovernanceState,
+  type Proposal,
+  type ProposalKind,
+  type ProposalStatus,
+  type RuleEdition,
+} from "./governance";
