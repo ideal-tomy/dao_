@@ -4,6 +4,33 @@ export { observationsVisibleAt, outcomeForParticipant } from "./observations";
 export { membershipAt } from "./membership";
 export { timelineAt } from "./timeline";
 export {
-  evaluateFromTimeline,
-  evaluationInputFromTimeline,
-} from "./fromTimeline";
+  applyCurrentRules,
+  evaluateCurrentRules,
+  evaluateWithCurrentRules,
+  evaluationInputFromCurrentRules,
+  observationsFromCurrentRules,
+} from "./applyCurrentRules";
+export {
+  HUMAN_JUDGMENT_SCOPES,
+  isHumanJudgmentScope,
+  type HumanJudgmentScope,
+} from "./humanJudgment";
+export { evaluateFromTimeline, evaluationInputFromTimeline } from "./fromTimeline";
+export { linkCandidatesAt } from "./linkCandidates";
+export {
+  appealsAt,
+  appealTargetsFromPipeline,
+  createAppeal,
+  evaluationUnchangedByAppeals,
+  proposeMockAppeal,
+  SKILL_TRANSFER_EVIDENCE_HINTS,
+  submitAppeal,
+  type CreateAppealInput,
+  type ParticipantEvidenceHint,
+  type ProposeMockAppealInput,
+} from "./appeals";
+export {
+  applicationForWeightAt,
+  decisionWeightInputsAt,
+  decisionWeightInputsFromApplication,
+} from "./decisionWeightInput";

@@ -118,6 +118,82 @@ export type TimelineLinkEvent = {
   status: "recorded";
 };
 
+export type LinkCandidateStatus = "candidate";
+
+/** 候補の根拠。因果の断定は含めない。 */
+export type LinkCandidateBasis = {
+  sameParticipant: true;
+  actionRecordedMonth: AsOfMonth;
+  outcomeRecordedMonth: AsOfMonth;
+};
+
+export type AppealTargetKind = "link-candidate" | "auto-adjustment";
+
+export type AppealAuthor = "mock" | "human";
+
+export type AppealStatus = "submitted";
+
+/** 妥当性への異議。出しただけでは金額を変えない。 */
+export type ValidityAppeal = {
+  id: string;
+  targetKind: AppealTargetKind;
+  targetId: string;
+  participantId: string;
+  recordedMonth: AsOfMonth;
+  author: AppealAuthor;
+  reason: string;
+  status: AppealStatus;
+};
+
+export type CurrentRulesSource = "rule-based-mock";
+
+/** 候補を通って後期に載った成果。 */
+export type LateOutcomeAttribution = {
+  outcomeId: string;
+  actionId: string;
+  participantId: string;
+  observedMonth: AsOfMonth;
+  outcomePoints: number;
+};
+
+/** 現行ルールの自動適用。人が毎件確認した印は付けない。 */
+export type CurrentRulesApplication = {
+  asOf: AsOfMonth;
+  policy: PolicyParams;
+  source: CurrentRulesSource;
+  humanReviewedEachCase: false;
+  candidateCount: number;
+  lateOutcomeAttributions: LateOutcomeAttribution[];
+};
+
+/** 現行ルールの自動評価と、その記録。 */
+export type CurrentRulesEvaluation = {
+  result: EvaluationResult;
+  application: CurrentRulesApplication;
+};
+
+/** 次の判断の重みの入力。報酬や票数とは別。 */
+export type DecisionWeightInput = {
+  participantId: string;
+  asOf: AsOfMonth;
+  actionId: string;
+  outcomeId: string;
+  outcomePoints: number;
+  appealIds: string[];
+};
+
+/** 成果と行動の関係候補。確定ではない。 */
+export type LinkCandidate = {
+  id: string;
+  outcomeId: string;
+  actionId: string;
+  participantId: string;
+  /** 成果が見えた月 */
+  recordedMonth: AsOfMonth;
+  status: LinkCandidateStatus;
+  basis: LinkCandidateBasis;
+};
+
 export type TimelineEvent =
   | TimelineActionEvent
   | TimelineExitEvent

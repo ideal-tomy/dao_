@@ -48,7 +48,8 @@ body {
   font-family: var(--font-mincho);
 }
 
-input::placeholder {
+input::placeholder,
+textarea::placeholder {
   color: var(--text);
   opacity: 1;
 }

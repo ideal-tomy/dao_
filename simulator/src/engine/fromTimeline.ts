@@ -1,60 +1,16 @@
-import type {
-  AsOfMonth,
-  EvaluationInput,
-  EvaluationResult,
-  PolicyParams,
-  ScenarioObservation,
-  ScenarioParticipant,
-  TimelineEvent,
-} from "../domain";
-import { evaluate } from "./evaluate";
-import { timelineAt } from "./timeline";
+import type { AsOfMonth, EvaluationInput, EvaluationResult, PolicyParams, TimelineEvent } from "../domain";
+import {
+  evaluateWithCurrentRules,
+  evaluationInputFromCurrentRules,
+} from "./applyCurrentRules";
 
-function participantsFromVisible(
-  visible: TimelineEvent[],
-): ScenarioParticipant[] {
-  const exits = new Map(
-    visible
-      .filter((event) => event.kind === "exit")
-      .map((event) => [event.participantId, event.recordedMonth]),
-  );
-
-  return visible
-    .filter((event) => event.kind === "action")
-    .map((action) => ({
-      id: action.participantId,
-      role: action.role,
-      proxyPoints: action.proxyPoints,
-      actionCost: action.actionCost,
-      exitMonth: exits.get(action.participantId),
-    }));
-}
-
-function observationsFromVisible(
-  visible: TimelineEvent[],
-): ScenarioObservation[] {
-  return visible
-    .filter((event) => event.kind === "outcome")
-    .map((outcome) => ({
-      participantId: outcome.participantId,
-      observedMonth: outcome.recordedMonth,
-      confirmedOutcomePoints: outcome.confirmedOutcomePoints,
-    }));
-}
-
-/** 時点までに見える記録だけから、評価エンジンの入力を作る。紐づけは金額に使わない。 */
+/** 時点までに見える記録から評価入力を作る。後期の O は候補を通して載せる。 */
 export function evaluationInputFromTimeline(
   events: TimelineEvent[],
   asOf: AsOfMonth,
   policy: PolicyParams,
 ): EvaluationInput {
-  const visible = timelineAt(events, asOf);
-  return {
-    participants: participantsFromVisible(visible),
-    observations: observationsFromVisible(visible),
-    policy,
-    asOf,
-  };
+  return evaluationInputFromCurrentRules(events, asOf, policy);
 }
 
 export function evaluateFromTimeline(
@@ -62,5 +18,5 @@ export function evaluateFromTimeline(
   asOf: AsOfMonth,
   policy: PolicyParams,
 ): EvaluationResult {
-  return evaluate(evaluationInputFromTimeline(events, asOf, policy));
+  return evaluateWithCurrentRules(events, asOf, policy);
 }

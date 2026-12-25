@@ -131,13 +131,28 @@ export function evaluate(input: EvaluationInput): EvaluationResult {
         failed: false,
       });
     } else {
-      const lateRows = participants.map((p) => {
-        const o = outcomeByParticipant.get(p.id) ?? 0;
-        return {
-          participantId: p.id,
-          scheduled: roundPermille(policy.ratePerPoint, latePermille, o),
-        };
-      });
+      const lateRows: Array<{ participantId: string; scheduled: number }> = [];
+      for (const participant of participants) {
+        const outcomePoints = outcomeByParticipant.get(participant.id);
+        if (outcomePoints === undefined) {
+          allLines.push({
+            participantId: participant.id,
+            phase: "late",
+            scheduledAmount: null,
+            paidAmount: 0,
+            status: "pending",
+          });
+          continue;
+        }
+        lateRows.push({
+          participantId: participant.id,
+          scheduled: roundPermille(
+            policy.ratePerPoint,
+            latePermille,
+            outcomePoints,
+          ),
+        });
+      }
       const lateTranche = settleTranche(
         lateRows,
         balance,
