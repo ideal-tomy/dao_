@@ -7,7 +7,6 @@ import {
   appealTargetsFromPipeline,
   castBallot,
   createGovernanceProposal,
-  earlyPermilleAt,
   evaluateGovernance,
   initialGovernanceState,
   prepareForVote,
@@ -17,97 +16,12 @@ import {
   type GovernanceState,
   type ProposalKind,
 } from "@/engine";
-import { useMemo, useState, type ReactNode } from "react";
-import { AS_OF_OPTIONS, dateLabelForMonth } from "./asOfOptions";
+import { useEffect, useMemo, useState } from "react";
+import { AdminPanel } from "./AdminPanel";
+import { AS_OF_OPTIONS } from "./asOfOptions";
 import { buildTimelineSnapshots } from "./buildSnapshots";
-
-function yen(value: number): string {
-  return `${value.toLocaleString("ja-JP")}円`;
-}
-
-function kindLabel(kind: TimelineEvent["kind"]): string {
-  if (kind === "action") return "行動";
-  if (kind === "exit") return "退会";
-  if (kind === "outcome") return "成果";
-  return "紐づけ";
-}
-
-function eventDetail(event: TimelineEvent): string {
-  if (event.kind === "action") {
-    return `${event.participantId}　${event.role}　P ${event.proxyPoints}　行動コスト ${yen(event.actionCost)}`;
-  }
-  if (event.kind === "exit") {
-    return `${event.participantId}　${event.role}　退会`;
-  }
-  if (event.kind === "outcome") {
-    if (event.confirmedOutcomePoints === 0) {
-      return `${event.participantId}　${event.role}　観測値ゼロ`;
-    }
-    return `${event.participantId}　${event.role}　確認成果 ${event.confirmedOutcomePoints}`;
-  }
-  return `${event.participantId}　${event.role}　行動と確認成果を記録`;
-}
-
-function ledgerStatusLabel(status: "settled" | "pending" | "unallocated"): string {
-  if (status === "settled") return "支払済み";
-  if (status === "pending") return "未確定";
-  return "未配分";
-}
-
-function lateLineLabel(
-  late: { status: string; outcomePoints?: number | null; paidAmount: number } | undefined,
-): string {
-  if (late === undefined) {
-    return "まだない";
-  }
-  if (late.status === "pending") {
-    return "未確認";
-  }
-  if (late.outcomePoints === 0) {
-    return `観測値ゼロ　${yen(late.paidAmount)}`;
-  }
-  return `${late.outcomePoints ?? "まだない"}点　${yen(late.paidAmount)}`;
-}
-
-function weightOutcomeLabel(points: number): string {
-  if (points === 0) {
-    return "観測値ゼロ";
-  }
-  return `確認成果 ${points}`;
-}
-
-function Section({
-  id,
-  title,
-  children,
-  className,
-}: {
-  id: string;
-  title: string;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <section
-      className={`flex flex-col gap-3 rounded border border-line bg-card p-4 sm:p-5 ${className ?? ""}`}
-      aria-labelledby={id}
-    >
-      <h2 id={id} className="text-lg font-bold [word-break:keep-all]">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-type AppealTargetOption = {
-  key: string;
-  targetKind: ValidityAppeal["targetKind"];
-  targetId: string;
-  participantId: string;
-  recordedMonth: number;
-  label: string;
-};
+import { PhonePane, type AppealTargetOption } from "./PhonePane";
+import type { ActionFeedback, PhoneView } from "./screenFormat";
 
 function buildAppealTargetOptions(
   candidates: ReturnType<typeof buildTimelineSnapshots>[number]["candidates"],
@@ -122,6 +36,16 @@ function buildAppealTargetOptions(
       label: `${target.participantId}　${kindLabel}`,
     };
   });
+}
+
+function peopleFromEvents(events: TimelineEvent[]): { id: string; role: string }[] {
+  const people = new Map<string, string>();
+  for (const event of events) {
+    if (event.kind === "action") {
+      people.set(event.participantId, event.role);
+    }
+  }
+  return [...people.entries()].map(([id, role]) => ({ id, role }));
 }
 
 export function TimelineScreen({
@@ -141,7 +65,18 @@ export function TimelineScreen({
   const [proposalReason, setProposalReason] = useState("");
   const [voterId, setVoterId] = useState("");
   const [stance, setStance] = useState<"yes" | "no">("yes");
-  const [governanceFeedback, setGovernanceFeedback] = useState("");
+  const [actionFeedback, setActionFeedback] = useState<ActionFeedback | null>(null);
+  const [phoneView, setPhoneView] = useState<PhoneView>("home");
+  const [adminDetailsOpen, setAdminDetailsOpen] = useState(false);
+  const people = useMemo(() => peopleFromEvents(events), [events]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setAdminDetailsOpen(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
 
   const snapshots = useMemo(
     () =>
@@ -169,18 +104,29 @@ export function TimelineScreen({
   const canSubmitAppeal =
     hasPipeline && appealTargetKey.length > 0 && appealReason.trim().length > 0;
   const currentInput = applyCurrentRules(events, asOf, policy).input;
-  const latestOpenProposal = [...governance.proposals].reverse().find((item) => !governance.decisions.some((decision) => decision.proposal.id === item.id));
-  const currentProposal = latestOpenProposal?.status === "ready-for-vote" ? latestOpenProposal : undefined;
+  const latestOpenProposal = [...governance.proposals]
+    .reverse()
+    .find((item) => !governance.decisions.some((decision) => decision.proposal.id === item.id));
+  const currentProposal =
+    latestOpenProposal?.status === "ready-for-vote" ? latestOpenProposal : undefined;
   const reviewProposal = latestOpenProposal?.status === "pending" ? latestOpenProposal : undefined;
   const votingAsOf = currentProposal?.recordedMonth ?? asOf;
   const votingParticipants = applyCurrentRules(events, votingAsOf, policy).input.participants;
   const activeVoters = activeParticipantsAt(votingParticipants, votingAsOf);
-  const currentBallots = currentProposal ? governance.ballots.filter((ballot) => ballot.proposalId === currentProposal.id) : [];
+  const currentBallots = currentProposal
+    ? governance.ballots.filter((ballot) => ballot.proposalId === currentProposal.id)
+    : [];
   const yesVotes = currentBallots.filter((ballot) => ballot.stance === "yes").length;
   const noVotes = currentBallots.filter((ballot) => ballot.stance === "no").length;
   const remainingVotes = Math.max(0, activeVoters.length - yesVotes - noVotes);
   const currentDecision = [...governance.decisions].reverse()[0];
-  const governanceResult = evaluateGovernance(events, currentInput, policy, governance.editions, asOf);
+  const governanceResult = evaluateGovernance(
+    events,
+    currentInput,
+    policy,
+    governance.editions,
+    asOf,
+  );
 
   const evidenceHints = useMemo(() => {
     if (!hasPipeline) {
@@ -189,12 +135,47 @@ export function TimelineScreen({
     return SKILL_TRANSFER_EVIDENCE_HINTS;
   }, [hasPipeline]);
 
+  const visibleActivities = useMemo(() => {
+    if (!voterId) {
+      return snapshot.events;
+    }
+    return snapshot.events.filter((event) => event.participantId === voterId);
+  }, [snapshot.events, voterId]);
+
+  const pendingLateCount = governanceResult.participants.filter((participant) => {
+    const late = participant.lines.find((line) => line.phase === "late");
+    return late?.status === "pending";
+  }).length;
+
+  const voterRole = people.find((person) => person.id === voterId)?.role ?? "";
+
+  function handleAsOfChange(nextAsOf: number) {
+    const label = AS_OF_OPTIONS.find((item) => item.asOf === nextAsOf)?.label ?? "時点";
+    setAsOf(nextAsOf);
+    setAppealFeedback("");
+    const openVote = governance.proposals.some(
+      (proposal) =>
+        proposal.status === "ready-for-vote" &&
+        !governance.decisions.some((decision) => decision.proposal.id === proposal.id),
+    );
+    setActionFeedback({
+      action: `${label}の時点を開きました`,
+      changed: "管理画面の活動ログと貢献の自動加算が、この時点の内容に更新されました",
+      pending: openVote
+        ? "投票が終わるまで、ルールと今の時点の測定は変わりません"
+        : "この時点で見える活動と貢献だけを表示しています",
+    });
+  }
+
   function handleAppealSubmit() {
     const target = appealTargets.find((row) => row.key === appealTargetKey);
     if (target === undefined || appealReason.trim().length === 0) {
       return;
     }
-    const beforeCompare = snapshot.evaluation.compareNetUtilityBA;
+    const beforeCompare = governanceResult.compareNetUtilityBA;
+    const beforeCoefficient = snapshot.futureCoefficients
+      .map((row) => `${row.participantId}:${row.coefficientMilli}`)
+      .join(",");
     const next = submitAppeal(appeals, {
       id: `appeal:human:${target.targetId}`,
       targetKind: target.targetKind,
@@ -209,26 +190,45 @@ export function TimelineScreen({
     if (recordedAppeal) {
       try {
         setGovernance(proposeAppeal(governance, recordedAppeal).state);
-        setGovernanceFeedback("異議を記録しました。対象と理由を確認して議案へ進めます。");
-      } catch (error) {
-        setGovernanceFeedback(error instanceof Error ? error.message : "異議を議案へ進められませんでした。");
+      } catch {
+        /* 議案へ進めなくても異議記録は残る */
       }
     }
     setAppealReason("");
     setAppealTargetKey("");
     const afterSnapshot = buildTimelineSnapshots(events, [asOf], policy, next)[0]!;
+    const afterGovernance = evaluateGovernance(
+      events,
+      applyCurrentRules(events, asOf, policy).input,
+      policy,
+      governance.editions,
+      asOf,
+    );
+    const unchangedYen = afterGovernance.compareNetUtilityBA === beforeCompare;
+    const afterCoefficient = afterSnapshot.futureCoefficients
+      .map((row) => `${row.participantId}:${row.coefficientMilli}`)
+      .join(",");
+    const unchangedRate = afterCoefficient === beforeCoefficient;
     setAppealFeedback(
-      afterSnapshot.evaluation.compareNetUtilityBA === beforeCompare
+      unchangedYen
         ? "異議を記録しました。確定分の純便益は変わりません。"
         : "異議を記録しました。",
     );
+    setActionFeedback({
+      action: "妥当性への異議を記録しました",
+      changed: "管理画面の異議一覧に1件追加されました",
+      pending:
+        unchangedYen && unchangedRate
+          ? "確定分の純便益と将来係数は変わりません"
+          : "金額と係数はこの操作だけでは変わりません",
+    });
   }
 
   function handleCreateProposal() {
     try {
       const result = createGovernanceProposal(governance, {
         kind: proposalKind,
-        target: proposalKind === "policy-change" ? "初期の分配割合" : proposalKind === "validity-appeal" ? "記録の妥当性" : "後期成果の確認",
+        target: proposalKind === "policy-change" ? "初期の分配割合" : "後期成果の確認",
         reason: proposalReason,
         author: "human",
         recordedMonth: asOf,
@@ -236,337 +236,279 @@ export function TimelineScreen({
       });
       setGovernance(result.state);
       setProposalReason("");
-      setGovernanceFeedback("提案を記録しました。対象と理由を確認してください。");
+      setPhoneView("propose");
+      setActionFeedback({
+        action: "初期割合を100%にする提案を出しました",
+        changed: "管理画面に議案が表示されました",
+        pending: "内容を確認するまで投票はできません。ルールと金額はまだ変わりません",
+      });
     } catch (error) {
-      setGovernanceFeedback(error instanceof Error ? error.message : "議案を登録できませんでした。");
+      setActionFeedback({
+        action: "提案を出そうとしました",
+        changed: error instanceof Error ? error.message : "議案を登録できませんでした",
+        pending: "理由を書き直してから、もう一度出してください",
+      });
     }
+  }
+
+  function handlePrepareVote() {
+    if (!reviewProposal) return;
+    setGovernance(prepareForVote(governance, reviewProposal.id));
+    setPhoneView("vote");
+    setActionFeedback({
+      action: "提案の内容を確認しました",
+      changed: "議決に進み、左の画面から投票できます",
+      pending: "投票が終わるまで、ルールと金額は変わりません",
+    });
   }
 
   function handleVote() {
     if (!currentProposal || !voterId) return;
     try {
-      const result = castBallot(governance, votingParticipants, currentProposal.id, voterId, stance, votingAsOf);
+      const result = castBallot(
+        governance,
+        votingParticipants,
+        currentProposal.id,
+        voterId,
+        stance,
+        votingAsOf,
+      );
       setGovernance(result.state);
-      setGovernanceFeedback(result.decision
-        ? `${result.decision.passed ? "可決" : "否決"}しました。賛成 ${result.decision.yes}人、反対 ${result.decision.no}人。`
-        : "投票を記録しました。残りの人の投票を待っています。");
+      setVoterId("");
+      const nextBallots = result.state.ballots.filter(
+        (ballot) => ballot.proposalId === currentProposal.id,
+      );
+      const nextYes = nextBallots.filter((ballot) => ballot.stance === "yes").length;
+      const nextNo = nextBallots.filter((ballot) => ballot.stance === "no").length;
+      const nextRemaining = Math.max(0, activeVoters.length - nextYes - nextNo);
+      if (result.decision) {
+        setPhoneView("home");
+        setActionFeedback({
+          action: result.decision.passed ? "議案が可決されました" : "議案が否決されました",
+          changed: result.decision.passed
+            ? `賛成 ${result.decision.yes}人、反対 ${result.decision.no}人。管理画面に次の時点から適用と出ます`
+            : `賛成 ${result.decision.yes}人、反対 ${result.decision.no}人。ルールは現行のままです`,
+          pending: result.decision.passed
+            ? "いまの時点の測定と支払は変わりません。時点を進めると測定が変わります"
+            : "測定と支払は現行ルールのままです",
+        });
+      } else {
+        setActionFeedback({
+          action: `${voterId}が${stance === "yes" ? "賛成" : "反対"}しました`,
+          changed: `管理画面の賛成 ${nextYes}、反対 ${nextNo}、残り ${nextRemaining} に更新されました`,
+          pending: "残りの人の投票を待っています。可否が出るまでルールと金額は変わりません",
+        });
+      }
     } catch (error) {
-      setGovernanceFeedback(error instanceof Error ? error.message : "投票を記録できませんでした。");
+      setActionFeedback({
+        action: "投票しようとしました",
+        changed: error instanceof Error ? error.message : "投票を記録できませんでした",
+        pending: "別の人を選ぶか、同じ議案でやり直してください",
+      });
     }
   }
 
+  function handleReset() {
+    setAsOf(0);
+    setAppeals([]);
+    setAppealTargetKey("");
+    setAppealReason("");
+    setAppealFeedback("");
+    setGovernance(initialGovernanceState());
+    setProposalKind("policy-change");
+    setProposalReason("");
+    setStance("yes");
+    setVoterId("");
+    setPhoneView("home");
+    setActionFeedback({
+      action: "体験を最初に戻しました",
+      changed: "提案、投票、時点、活動ログ、貢献の自動加算を初期状態に戻しました",
+      pending: "左の画面から活動を見て、提案と投票を試せます",
+    });
+  }
+
   return (
-    <main className="mx-auto flex w-full max-w-screen-xl flex-1 flex-col gap-6 px-4 py-8 text-text sm:px-6">
-      <header className="flex flex-col gap-3">
-        <p className="text-[15px] font-semibold">仮想データ　技能継承</p>
-        <h1 className="font-mincho text-[2rem] font-bold leading-tight [word-break:keep-all] sm:text-[2.25rem]">
-          {option.dateLabel}
-        </h1>
-        <p className="text-[15px] leading-7">
-          基準日までに記録された行動と、
-          <br />
-          その後に確認された成果だけを出します。
-        </p>
-      </header>
-
-      <nav aria-label="時点" className="flex flex-wrap gap-2">
-        {AS_OF_OPTIONS.map((item) => {
-          const selected = item.asOf === asOf;
-          return (
-            <button
-              key={item.asOf}
-              type="button"
-              data-as-of={item.asOf}
-              aria-pressed={selected}
-              onClick={() => {
-                setAsOf(item.asOf);
-                setAppealFeedback("");
-              }}
-              className={`min-h-11 min-w-16 border px-3 py-2 text-[15px] font-semibold text-text ${
-                selected ? "border-link bg-select-bg" : "border-line bg-card"
-              }`}
-            >
-              {item.label}
-            </button>
-          );
-        })}
-      </nav>
-
-      <div className="grid gap-3 rounded border border-line bg-card p-4 sm:grid-cols-[1fr_auto_auto] sm:items-end">
-        <label className="flex flex-col gap-2 text-[13px] font-semibold">操作する人
-          <select className="min-h-11 border border-line bg-card px-3 text-[15px] text-text" value={voterId} onChange={(event) => setVoterId(event.target.value)}>
-            <option value="">選択してください</option>
-            {activeVoters.filter((person) => !currentProposal || !governance.ballots.some((ballot) => ballot.proposalId === currentProposal.id && ballot.participantId === person.id)).map((person) => <option key={person.id} value={person.id}>{person.id}</option>)}
-          </select>
-        </label>
-        <p className="text-[13px] leading-6"><span className="block font-semibold">開始状態</span>既定の技能継承シナリオ</p>
-        <button type="button" onClick={() => { setAsOf(0); setAppeals([]); setAppealTargetKey(""); setAppealReason(""); setAppealFeedback(""); setGovernance(initialGovernanceState()); setProposalKind("policy-change"); setProposalReason(""); setStance("yes"); setVoterId(""); setGovernanceFeedback(""); }} className="min-h-11 border border-line bg-card px-4 text-[15px] font-semibold">体験を最初に戻す</button>
-      </div>
-
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]">
-      <Section id="management-heading" title="運営画面" className="lg:col-start-2 lg:row-start-1">
-        <p className="text-[13px] leading-6">現在の記録と測定は、参加者の操作に合わせて更新されます。</p>
-        <ol className="flex flex-col gap-2">
-          {governance.proposals.length === 0 ? <li className="text-[15px]">提案はまだありません。</li> : governance.proposals.map((proposal) => {
-            const decision = governance.decisions.find((item) => item.proposal.id === proposal.id);
-            const ballots = governance.ballots.filter((item) => item.proposalId === proposal.id);
-            return <li key={proposal.id} className="grid gap-1 border-b border-line py-2 text-[15px] sm:grid-cols-[1fr_auto] sm:items-center"><span className="font-semibold">{proposal.target}　{proposal.reason}</span><span>{decision ? `${decision.passed ? "可決" : "否決"}　賛成 ${decision.yes}／反対 ${decision.no}` : proposal.status === "pending" ? "内容の確認待ち" : `投票 ${ballots.length}人　投票中`}</span></li>;
-          })}
-        </ol>
-        {governance.log.length > 0 ? <p className="border-t border-line pt-3 text-[13px] leading-6">最新の記録：{governance.log.at(-1)}</p> : null}
-      </Section>
-
-      <Section id="records-heading" title="記録" className="lg:col-start-2">
-        <ol className="flex flex-col gap-2">
-          {snapshot.events.map((event) => (
-            <li
-              key={event.id}
-              className="flex flex-col gap-1 border-b border-line py-2 sm:flex-row sm:items-baseline sm:gap-4"
-            >
-              <span className="w-28 shrink-0 text-[13px] font-semibold tabular-nums">
-                {dateLabelForMonth(event.recordedMonth)}
-              </span>
-              <span className="w-16 shrink-0 text-[13px] font-bold">
-                {kindLabel(event.kind)}
-              </span>
-              <span className="text-[15px] leading-7">{eventDetail(event)}</span>
-            </li>
-          ))}
-        </ol>
-        {showLaterNote ? (
-          <p className="text-[15px] leading-7">6か月より後の成果はない</p>
-        ) : null}
-      </Section>
-
-      <Section id="candidates-heading" title="候補" className="lg:col-start-2">
-        {snapshot.candidates.length === 0 ? (
-          <p className="text-[15px] leading-7">まだない</p>
-        ) : (
-          <ol className="flex flex-col gap-2">
-            {snapshot.candidates.map((candidate) => (
-              <li
-                key={candidate.id}
-                className="flex flex-col gap-1 border-b border-line py-2 sm:flex-row sm:items-baseline sm:gap-4"
-              >
-                <span className="w-28 shrink-0 text-[13px] font-semibold tabular-nums">
-                  {dateLabelForMonth(candidate.recordedMonth)}
-                </span>
-                <span className="w-16 shrink-0 text-[13px] font-bold">候補</span>
-                <span className="text-[15px] leading-7">
-                  {candidate.participantId}
-                  　行動と確認成果の関係候補
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </Section>
-
-      <Section id="auto-heading" title="現行ルールの自動処理" className="lg:col-start-2">
-        <p className="text-[13px] font-semibold leading-6">ルールベースのモック</p>
-        {hasPipeline ? (
-          <>
-            <ol className="flex flex-col gap-2">
-              {snapshot.evaluation.participants.map((participant) => {
-                const late = participant.lines.find((line) => line.phase === "late");
-                const early = participant.lines.find((line) => line.phase === "early");
-                return (
-                  <li
-                    key={participant.participantId}
-                    className="flex flex-col gap-1 border-b border-line py-2"
-                  >
-                    <span className="text-[15px] font-semibold leading-7">
-                      {participant.participantId}
-                    </span>
-                    <span className="text-[15px] leading-7">
-                      初期　{early ? yen(early.paidAmount) : "まだない"}　
-                      {early ? ledgerStatusLabel(early.status) : ""}
-                    </span>
-                    <span className="text-[15px] leading-7">
-                      後期　{lateLineLabel(late)}　
-                      {late ? ledgerStatusLabel(late.status) : ""}
-                    </span>
-                    <span className="text-[15px] font-semibold leading-7 tabular-nums">
-                      確定分の純便益　{yen(participant.netUtility)}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-            {evidenceHints.length > 0 ? (
-              <ul className="flex flex-col gap-2">
-                {evidenceHints.map((hint) => (
-                  <li key={hint.participantId} className="text-[13px] font-semibold leading-6">
-                    {hint.participantId}　{hint.hint}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </>
-        ) : (
-          <p className="text-[15px] leading-7">成果の確認前は、後期は未確認です。</p>
-        )}
-      </Section>
-
-      <Section id="governance-heading" title="提案と投票" className="order-first mx-auto w-full max-w-[420px] rounded-[2rem] border-[6px] border-[#24343D] bg-card p-4 shadow-lg lg:order-none lg:col-start-1 lg:row-start-1 lg:row-span-6">
-        <div aria-hidden="true" className="mx-auto h-1.5 w-16 rounded-full bg-[#24343D]" />
-        <p className="text-[15px] leading-7">制度を変える案を出し、全員の投票結果を確認できます。投票する人は提案時点の在籍者で固定します。投票が終わるまで、今の金額は変わりません。</p>
-        <div className="grid gap-3 rounded border border-line bg-select-bg p-4 sm:grid-cols-3" aria-label="現在の投票状況">
-          <p className="text-[15px] leading-7"><span className="block text-[13px] font-semibold">対象の人</span>{activeVoters.length}人</p>
-          <p className="text-[15px] leading-7"><span className="block text-[13px] font-semibold">初期の割合</span>{earlyPermilleAt(governance.editions, asOf) / 10}%</p>
-          <p className="text-[15px] leading-7"><span className="block text-[13px] font-semibold">現時点の比較</span>{yen(governanceResult.compareNetUtilityBA)}</p>
-        </div>
-        {reviewProposal ? (
-          <div className="flex flex-col gap-3 border-t border-line pt-4">
-            <h3 className="text-base font-bold">提案の内容を確認</h3>
-            <p className="text-[15px] leading-7">{reviewProposal.target}：{reviewProposal.reason}</p>
-            {reviewProposal.kind === "policy-change" ? <div className="grid grid-cols-2 gap-2" aria-label="制度変更の前後"><p className="border border-line bg-card p-3 text-[15px]">現在<br /><strong>初期30%</strong></p><p className="border border-line bg-select-bg p-3 text-[15px]">提案<br /><strong>初期100%</strong></p></div> : <p className="text-[15px] leading-7">対象の記録と理由を確認します。可決しても、この案だけで金額は変わりません。</p>}
-            <p className="text-[13px] leading-6">いまの記録：{snapshot.events.length}件　確認できた候補：{snapshot.candidates.length}件</p>
-            <button type="button" onClick={() => { setGovernance(prepareForVote(governance, reviewProposal.id)); setGovernanceFeedback("議案を確認しました。投票できます。"); }} className="min-h-11 w-fit border border-link bg-select-bg px-4 font-semibold text-link">内容を確認して議決へ進む</button>
+    <main className="flex min-h-full flex-1 flex-col text-text">
+      <header className="sim-header flex flex-col gap-2">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h1 className="font-mincho text-[1.5rem] font-bold leading-tight text-on-dark [word-break:keep-all] sm:text-[1.75rem]">
+              技能継承の貢献測定
+            </h1>
+            <p className="mt-1 text-[13px] leading-5 text-on-dark">
+              <span className="block sm:inline">左のスマホで活動と提案を操作し、</span>
+              <span className="block sm:inline">右の管理画面にログと貢献の結果が出ます。</span>
+            </p>
           </div>
-        ) : !currentProposal ? (
-          <form className="flex flex-col gap-3 border-t border-line pt-4" onSubmit={(event) => { event.preventDefault(); handleCreateProposal(); }}>
-            <label className="flex flex-col gap-2 text-[15px] leading-7">提案の種類
-              <select className="min-h-11 border border-line bg-card px-3 text-text" value={proposalKind} onChange={(event) => setProposalKind(event.target.value as ProposalKind)}>
-                <option value="policy-change">初期の分配割合を100%にする</option>
-                <option value="late-review">後から確認された成果を見直す</option>
-              </select>
-            </label>
-            <p className="text-[13px] leading-6">{proposalKind === "policy-change" ? "可決した場合、投票の次の時点から適用します。すでに確定した支払いは変わりません。" : "この案は記録の確認を始めます。金額や投票の重みは変えません。"}</p>
-            <label className="flex flex-col gap-2 text-[15px] leading-7">提案する理由
-              <textarea className="min-h-20 border border-line bg-card px-3 py-2 text-text" value={proposalReason} onChange={(event) => setProposalReason(event.target.value)} placeholder="何を確かめたいか書いてください" />
-            </label>
-            <button type="submit" disabled={!proposalReason.trim()} className="min-h-11 w-fit border border-link bg-select-bg px-4 font-semibold text-link disabled:border-line disabled:bg-card disabled:text-text">議案を登録して確認する</button>
-          </form>
-        ) : (
-          <div className="flex flex-col gap-3 border-t border-line pt-4">
-            <h3 className="text-base font-bold">投票する案</h3>
-            <p className="text-[15px] leading-7">{currentProposal.target}：{currentProposal.reason}</p>
-            <p className="text-[13px] leading-6">体験用の可決条件：提案時点の在籍者の過半数が賛成</p>
-            <div className="grid grid-cols-3 gap-2" aria-label="投票の集計">
-              <p className="border border-line bg-card p-2 text-center text-[13px]">賛成<strong className="block text-xl tabular-nums">{yesVotes}</strong></p>
-              <p className="border border-line bg-card p-2 text-center text-[13px]">反対<strong className="block text-xl tabular-nums">{noVotes}</strong></p>
-              <p className="border border-line bg-card p-2 text-center text-[13px]">未投票<strong className="block text-xl tabular-nums">{remainingVotes}</strong></p>
-            </div>
-            <div aria-hidden="true" className="flex h-3 overflow-hidden rounded bg-line">
-              <span className="bg-link" style={{ width: `${activeVoters.length ? (yesVotes / activeVoters.length) * 100 : 0}%` }} />
-              <span className="bg-[#A3432B]" style={{ width: `${activeVoters.length ? (noVotes / activeVoters.length) * 100 : 0}%` }} />
-            </div>
-            <ol className="grid gap-2 sm:grid-cols-2" aria-label="投票済みの人">
-              {activeVoters.map((participant) => {
-                const ballot = governance.ballots.find((item) => item.proposalId === currentProposal.id && item.participantId === participant.id);
-                return <li key={participant.id} className="border border-line bg-card px-3 py-2 text-[15px]">{participant.id}　{ballot ? (ballot.stance === "yes" ? "賛成" : "反対") : "未投票"}</li>;
-              })}
-            </ol>
-            <div className="border-t border-line pt-3">
-              <p className="text-[13px] font-semibold leading-6">参考：確認成果（票の強さには使いません）</p>
-              {snapshot.weightInputs.length ? <ul className="grid gap-1 text-[13px] sm:grid-cols-2">{snapshot.weightInputs.map((row) => <li key={`${row.participantId}-${row.outcomeId}`}>{row.participantId}　{weightOutcomeLabel(row.outcomePoints)}</li>)}</ul> : <p className="text-[13px] leading-6">まだ確認されていません。</p>}
-            </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className="flex flex-col gap-2 text-[15px]">意思
-                <select className="min-h-11 border border-line bg-card px-3 text-text" value={stance} onChange={(event) => setStance(event.target.value as "yes" | "no")}><option value="yes">賛成</option><option value="no">反対</option></select>
-              </label>
-              <button type="button" disabled={!voterId} onClick={handleVote} className="min-h-11 self-end border border-link bg-select-bg px-4 font-semibold text-link disabled:border-line disabled:bg-card disabled:text-text">この内容で投票する</button>
-            </div>
-          </div>
-        )}
-        {currentDecision ? <p className="border-l-4 border-link bg-select-bg p-3 text-[15px] font-bold" role="status">前回の結果：{currentDecision.passed ? "可決" : "否決"}　賛成 {currentDecision.yes}人／反対 {currentDecision.no}人</p> : null}
-        {governanceFeedback ? <p className="text-[15px] font-semibold leading-7" role="status">{governanceFeedback}</p> : null}
-      </Section>
-
-      <Section id="appeals-heading" title="妥当性への異議" className="lg:col-start-2">
-        {snapshot.appeals.length === 0 ? (
-          <p className="text-[15px] leading-7">まだない</p>
-        ) : (
-          <ol className="flex flex-col gap-2">
-            {snapshot.appeals.map((appeal) => (
-              <li key={appeal.id} className="border-b border-line py-2 text-[15px] leading-7">
-                {appeal.participantId}　{appeal.reason}
-              </li>
-            ))}
-          </ol>
-        )}
-
-        {hasPipeline ? (
-          <form
-            className="flex flex-col gap-3 border-t border-line pt-4"
-            aria-labelledby="appeals-heading"
-            onSubmit={(event) => {
-              event.preventDefault();
-              handleAppealSubmit();
-            }}
-          >
-            <p className="text-[15px] font-semibold leading-7">異議を出す</p>
-            <label className="flex flex-col gap-2 text-[15px] leading-7">
-              対象
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="flex min-w-40 flex-col gap-1 text-[13px] font-semibold text-on-dark">
+              操作する人
               <select
-                className="min-h-11 border border-line bg-card px-3 py-2 text-[15px] text-text"
-                value={appealTargetKey}
-                onChange={(event) => setAppealTargetKey(event.target.value)}
+                className="min-h-11 border border-line bg-card px-3 text-[15px] text-text"
+                value={voterId}
+                onChange={(event) => setVoterId(event.target.value)}
               >
                 <option value="">選択してください</option>
-                {appealTargets.map((target) => (
-                  <option key={target.key} value={target.key}>
-                    {target.label}
+                {activeVoters
+                  .filter(
+                    (person) =>
+                      !currentProposal ||
+                      !governance.ballots.some(
+                        (ballot) =>
+                          ballot.proposalId === currentProposal.id &&
+                          ballot.participantId === person.id,
+                      ),
+                  )
+                  .map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {person.id}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label className="flex min-w-36 flex-col gap-1 text-[13px] font-semibold text-on-dark">
+              時点
+              <select
+                className="min-h-11 border border-line bg-card px-3 text-[15px] text-text"
+                value={asOf}
+                onChange={(event) => handleAsOfChange(Number(event.target.value))}
+              >
+                {AS_OF_OPTIONS.map((item) => (
+                  <option key={item.asOf} value={item.asOf}>
+                    {item.label}
                   </option>
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-2 text-[15px] leading-7">
-              理由
-              <textarea
-                className="min-h-24 border border-line bg-card px-3 py-2 text-[15px] leading-7 text-text"
-                value={appealReason}
-                onChange={(event) => setAppealReason(event.target.value)}
-                placeholder="確認したい前提を書く"
-              />
-            </label>
+            <nav aria-label="時点" className="flex flex-wrap gap-2">
+              {AS_OF_OPTIONS.map((item) => {
+                const selected = item.asOf === asOf;
+                return (
+                  <button
+                    key={item.asOf}
+                    type="button"
+                    data-as-of={item.asOf}
+                    aria-pressed={selected}
+                    onClick={() => handleAsOfChange(item.asOf)}
+                    className={`min-h-11 border px-2 py-2 text-[13px] font-semibold sm:min-w-16 sm:px-3 sm:text-[15px] ${
+                      selected
+                        ? "border-link bg-select-bg text-text"
+                        : "border-line bg-card text-text"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </nav>
+            <p className="whitespace-nowrap text-[13px] leading-6 text-on-dark" data-current-date={option.dateLabel}>
+              <span className="block font-semibold">開始状態</span>
+              既定の技能継承シナリオ
+            </p>
             <button
-              type="submit"
-              disabled={!canSubmitAppeal}
-              className={`min-h-11 w-fit border px-4 py-2 text-[15px] font-semibold ${
-                canSubmitAppeal
-                  ? "border-link bg-select-bg text-link"
-                  : "border-line bg-card text-text"
-              }`}
-              style={canSubmitAppeal ? { color: "#005445" } : { color: "#18232B" }}
+              type="button"
+              onClick={handleReset}
+              className="min-h-11 border border-line bg-card px-4 text-[15px] font-semibold text-text"
             >
-              {canSubmitAppeal ? "記録する" : "対象と理由が必要"}
+              体験を最初に戻す
             </button>
-            {appealFeedback ? (
-              <p
-                className="text-[15px] font-semibold leading-7 text-link"
-                style={{ color: "#005445" }}
-                role="status"
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2" aria-label="参加者">
+          {activeVoters.map((person) => {
+            const voted =
+              currentProposal !== undefined &&
+              governance.ballots.some(
+                (ballot) =>
+                  ballot.proposalId === currentProposal.id &&
+                  ballot.participantId === person.id,
+              );
+            const selected = voterId === person.id;
+            return (
+              <button
+                key={person.id}
+                type="button"
+                disabled={voted}
+                aria-pressed={selected}
+                onClick={() => setVoterId(person.id)}
+                className={`min-h-11 border px-3 py-2 text-[13px] font-semibold ${
+                  selected
+                    ? "border-link bg-select-bg text-text"
+                    : "border-line bg-card text-text"
+                }`}
               >
-                {appealFeedback}
-              </p>
-            ) : null}
-          </form>
-        ) : null}
-      </Section>
+                {person.id}（{person.role}）{voted ? "　投票済み" : ""}
+              </button>
+            );
+          })}
+        </div>
+      </header>
 
-      <Section id="weight-heading" title="次の判断の重みの入力" className="lg:col-start-2">
-        {snapshot.weightInputs.length === 0 ? (
-          <p className="text-[15px] leading-7">まだない</p>
-        ) : (
-          <ol className="flex flex-col gap-2">
-            {snapshot.weightInputs.map((row) => (
-              <li
-                key={`${row.participantId}-${row.outcomeId}`}
-                className="flex flex-col gap-1 border-b border-line py-2 text-[15px] leading-7"
-              >
-                <span className="font-semibold">{row.participantId}</span>
-                <span>
-                  {weightOutcomeLabel(row.outcomePoints)}
-                  　異議{" "}
-                  {row.appealIds.length === 0 ? "まだない" : row.appealIds.join("、")}
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </Section>
+      <div className="grid w-full items-start gap-4 px-4 py-3 lg:grid-cols-[390px_minmax(0,1fr)] sm:px-6">
+        <div className="lg:sticky lg:top-3">
+        <PhonePane
+          optionLabel={option.label}
+          dateLabel={option.dateLabel}
+          voterId={voterId}
+          voterRole={voterRole}
+          snapshot={snapshot}
+          visibleActivities={visibleActivities}
+          pendingLateCount={pendingLateCount}
+          reviewProposal={reviewProposal}
+          currentProposal={currentProposal}
+          proposalKind={proposalKind}
+          setProposalKind={setProposalKind}
+          proposalReason={proposalReason}
+          setProposalReason={setProposalReason}
+          stance={stance}
+          setStance={setStance}
+          phoneView={phoneView}
+          setPhoneView={setPhoneView}
+          hasPipeline={hasPipeline}
+          appealTargets={appealTargets}
+          appealTargetKey={appealTargetKey}
+          setAppealTargetKey={setAppealTargetKey}
+          appealReason={appealReason}
+          setAppealReason={setAppealReason}
+          canSubmitAppeal={canSubmitAppeal}
+          appealFeedback={appealFeedback}
+          currentDecision={currentDecision}
+          actionFeedback={actionFeedback}
+          onCreateProposal={handleCreateProposal}
+          onPrepareVote={handlePrepareVote}
+          onVote={handleVote}
+          onAppealSubmit={handleAppealSubmit}
+        />
+        </div>
+
+        <details
+          className="order-last rounded border border-line bg-card p-4 lg:order-none lg:border-0 lg:bg-transparent lg:p-0"
+          open={adminDetailsOpen}
+          onToggle={(event) => {
+            if (window.matchMedia("(min-width: 1024px)").matches) {
+              return;
+            }
+            setAdminDetailsOpen(event.currentTarget.open);
+          }}
+        >
+          <summary className="cursor-pointer text-[15px] font-semibold leading-6 lg:hidden">
+            管理画面を見る
+          </summary>
+          <AdminPanel
+            snapshot={snapshot}
+            governance={governance}
+            asOf={asOf}
+            showLaterNote={showLaterNote}
+            hasPipeline={hasPipeline}
+            evidenceHints={evidenceHints}
+            governanceResult={governanceResult}
+            currentProposal={currentProposal}
+            yesVotes={yesVotes}
+            noVotes={noVotes}
+            remainingVotes={remainingVotes}
+            className="mt-4 lg:mt-0"
+          />
+        </details>
       </div>
     </main>
   );

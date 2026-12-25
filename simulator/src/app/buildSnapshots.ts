@@ -11,7 +11,9 @@ import {
   appealsAt,
   applyCurrentRules,
   decisionWeightInputsAt,
+  futureCoefficientsFromApplication,
   linkCandidatesAt,
+  type FutureCoefficientRow,
 } from "@/engine";
 import { evaluate } from "@/engine/evaluate";
 import { timelineAt } from "@/engine/timeline";
@@ -24,6 +26,7 @@ export type TimelineSnapshot = {
   application: CurrentRulesApplication;
   appeals: ValidityAppeal[];
   weightInputs: DecisionWeightInput[];
+  futureCoefficients: FutureCoefficientRow[];
 };
 
 export function buildTimelineSnapshots(
@@ -34,14 +37,26 @@ export function buildTimelineSnapshots(
 ): TimelineSnapshot[] {
   return asOfMonths.map((asOf) => {
     const { input, application } = applyCurrentRules(events, asOf, policy);
+    const visible = timelineAt(events, asOf);
+    const participantIds = [
+      ...new Set(
+        visible
+          .filter((event) => event.kind === "action")
+          .map((event) => event.participantId),
+      ),
+    ].sort((a, b) => a.localeCompare(b));
     return {
       asOf,
-      events: timelineAt(events, asOf),
+      events: visible,
       candidates: linkCandidatesAt(events, asOf),
       evaluation: evaluate(input),
       application,
       appeals: appealsAt(appeals, asOf),
       weightInputs: decisionWeightInputsAt(events, appeals, asOf, policy),
+      futureCoefficients: futureCoefficientsFromApplication(
+        application,
+        participantIds,
+      ),
     };
   });
 }

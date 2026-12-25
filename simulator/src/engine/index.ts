@@ -38,6 +38,15 @@ export {
   decisionWeightInputsFromApplication,
 } from "./decisionWeightInput";
 export {
+  formatFutureCoefficient,
+  futureCoefficientStatusLabel,
+  futureCoefficientsAt,
+  futureCoefficientsFromApplication,
+  FUTURE_COEFFICIENT_BASE_MILLI,
+  type FutureCoefficientRow,
+  type FutureCoefficientStatus,
+} from "./futureCoefficient";
+export {
   activeParticipantsAt,
   castBallot,
   createGovernanceProposal,

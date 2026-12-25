@@ -17,8 +17,8 @@ const shipporiMincho = Shippori_Mincho({
 });
 
 export const metadata: Metadata = {
-  title: "貢献度測定｜記録の時系列",
-  description: "行動と後日の成果を、時点ごとに確認する画面です。",
+  title: "貢献度測定｜技能継承",
+  description: "左のスマホで操作し、右の管理画面でログと貢献を確認します。",
 };
 
 const criticalThemeCss = `
@@ -31,6 +31,8 @@ const criticalThemeCss = `
   --card: #ffffff;
   --line: #cbd8d1;
   --select-bg: #e0f3e9;
+  --dark: #0d3431;
+  --on-dark: #ffffff;
 }
 body {
   background: var(--canvas);
